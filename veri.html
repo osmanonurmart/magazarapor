@@ -86,6 +86,8 @@ async function idbPut(k,v){try{const d=await idb();await new Promise((res,rej)=>
 // Büyük kayıtlar (envanter dosyası, fotoğraflı sevkler) 1 MB belge sınırı için parçalara bölünür: {id}, {id}~1, {id}~2...
 // _surum belgesi her kaydın son yazılma zamanını tutar; başka cihaz yazınca bu sayfa kendini yeniler.
 // IndexedDB yerel önbellek olarak kalır. Resim klasörü (imgdir) bilgisayara özel olduğu için buluta gitmez.
+// ?demo: örnek envanterle açılır, hiçbir şey kaydedilmez.
+const DEMO=/[?&]demo\b/.test(location.search);
 const B=(()=>{try{const P=window.parent;if(P&&P!==window&&typeof P.sdb==="function"){P.sdb("veriKv");return P}}catch(e){}return null})();
 // Excel kütüphanesi (~1 MB) sayfa açılışında değil, dosya yüklerken / Excel indirirken yüklenir.
 let xlsxS=null;const xlsxYukle=()=>window.XLSX?Promise.resolve():xlsxS||(xlsxS=new Promise((ok,no)=>{const e=document.createElement("script");e.src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";e.onload=ok;e.onerror=()=>{xlsxS=null;no(new Error("Excel kütüphanesi yüklenemedi (cdnjs engelli olabilir)."))};document.head.appendChild(e)}));
@@ -117,7 +119,7 @@ async function kvGet(k){if(!B||BULUT_HARIC.has(k))return idbGet(k);await Promise
  let bozuk=false;if(bSurum[k]){try{const v=await bulutOku(k);if(v!==undefined){mem[k]=v;idbPut(k,v);ySYaz(k,bSurum[k].t);return v}bozuk=true}catch(e){bozuk=true;bLog.push("okuma ("+k+"): "+(e.code?e.code+" — ":"")+e.message)}}
  // Buluttaki kayıt eksik/bozuksa bu cihazdaki kopya kullanılır ve buluta yeniden yazılır.
  const v=await idbGet(k);if(v!==undefined&&v!==null&&(!bSurum[k]||bozuk))bulutYaz(k,v);mem[k]=v;return v}
-async function kvSet(k,v){mem[k]=v;await idbPut(k,v);if(B&&!BULUT_HARIC.has(k))bulutYaz(k,v)}
+async function kvSet(k,v){mem[k]=v;if(DEMO)return;await idbPut(k,v);if(B&&!BULUT_HARIC.has(k))bulutYaz(k,v)}
 // Başka cihaz yazınca: değişen kayıtlar yeniden okunur, sayfa yenilenir.
 if(B)bHazir.then(()=>{bUnsub=bCol().doc("_surum").onSnapshot(d=>{const o=d.exists?d.data():{},deg=[];for(const x of Object.values(o)){if(!x||!x.k)continue;const e=bSurum[x.k];if((!e||e.t!==x.t)&&!bBen.has(x.k+"@"+x.t))deg.push(x.k);bSurum[x.k]=x}
  if(!deg.length)return;deg.forEach(k=>delete mem[k]);(async()=>{if(ikS&&deg.includes("sv:"+ikS.id))ikS=await kvGet("sv:"+ikS.id);await veriYukle()})()},()=>{})});
@@ -148,9 +150,9 @@ const tw=(c,chk)=>c.reduce((s,x)=>s+W(x[0],x[3]),0)+(chk?44:0)+(imgOn()?44:0);
 const cg=(c,chk)=>`<colgroup>${chk?'<col style="width:44px">':""}${imgOn()?'<col style="width:44px">':""}${c.map(x=>`<col data-col="${x[0]}" style="width:${W(x[0],x[3])}px">`).join("")}</colgroup>`;
 const visCols=()=>{let C=(data.meta.cols||VC.map(x=>({k:x[0],l:x[1],n:x[2]==="n",e:!data.rows.some(r=>String(r[x[0]]??"")!=="")}))).filter(c=>norm(c.l)!=="barkod");const bc={k:"bar",l:"Barkod",n:false,e:!data.rows.some(r=>r.bar),w:130},ki=C.findIndex(c=>norm(c.l)==="urun kodu");C=C.slice();C.splice(ki>=0?ki+1:0,0,bc);const kc={k:"kr",l:"Kırık",n:true,e:!kirik.list.length,w:70},ei=C.findIndex(c=>norm(c.l)==="envanter");C.splice(ei>=0?ei+1:C.length,0,kc);const yer=(c,i)=>{if(cp.order.length){const p=cp.order.indexOf(c.l);return p<0?1e6+i:p}const v=varsSira(c.l);return v<0?1e6+i:v};return C.map((c,i)=>[c,i]).sort((a,b)=>yer(a[0],a[1])-yer(b[0],b[1])).map(x=>x[0])};
 // Varsayılan görünen sütunlar (sırasıyla); diğerleri Sütunlar menüsünden açılabilir.
-const VARS_SUT=["barkod","urun kodu","urun adi","beden","envanter","onaylanmamis sevkler","onaysiz sevk"];
+const VARS_SUT=["barkod","urun kodu","urun adi","beden","envanter","onaylanmamis sevkler","onaysiz sevk","renk kodu","renk aciklamasi","renk","kirik"];
 // Varsayılan sütunlar değişince eski sütun seçimi bir kez sıfırlanır (sürüm 2).
-const CP_SURUM=2;
+const CP_SURUM=3;
 const varsSira=l=>VARS_SUT.indexOf(norm(l).replace(/ü/g,"u").replace(/ş/g,"s").replace(/ç/g,"c").replace(/ğ/g,"g").replace(/ö/g,"o"));
 const showC=c=>cp.on[c.l]!==undefined?cp.on[c.l]:varsSira(c.l)>=0;
 const tcols=()=>visCols().filter(showC).map(c=>[c.k,c.l,c.n?"n":"",c.w]);
@@ -391,7 +393,7 @@ function render(){
  const tab=B||location.hash==="#veri"?"veri":"araclar";
  let h=B?gomuluUst():`<div class="top">${B?"":`<button data-act="tab" data-t="araclar" class="${tab==="araclar"?"on":""}">Araçlar</button><button data-act="tab" data-t="veri" class="${tab==="veri"?"on":""}">Veri</button>`}<input type="search" id="bs" placeholder="Barkod okut veya ürün kodu yaz, Enter" aria-label="Barkod ara" style="flex:1 1 260px;min-width:0;max-width:420px">${kamBtn("bs")}<span class="sp"></span>`;
  if(data&&!B){const old=Date.now()-data.meta.fileDate>864e5;h+=`<span class="date">${data.meta.rep?"Envanter tarihi: <b>"+data.meta.rep+"</b> · ":""}Dosya: ${fmt(data.meta.fileDate)} · Yüklendi: ${fmt(data.meta.uploadedAt)} · ${data.rows.length} satır</span>`}
- if(!B)h+=`<span class="date">s.28</span><input id="fd" type="file" webkitdirectory hidden><label class="btn dk">Envanter dosyası yükle<input id="f" type="file" accept=".xlsx,.xls,.xlsb,.csv,.txt" hidden></label></div>`;
+ if(!B)h+=`<span class="date">s.29</span><input id="fd" type="file" webkitdirectory hidden><label class="btn dk">Envanter dosyası yükle<input id="f" type="file" accept=".xlsx,.xls,.xlsb,.csv,.txt" hidden></label></div>`;
  if(msg)h+=`<div class="msg"><span>${esc(msg)}</span><span class="sp"></span><button data-act="rep">Hata raporunu kopyala</button></div>${repTxt?`<textarea readonly style="width:100%;height:140px;margin-bottom:16px">${esc(repTxt)}</textarea>`:""}`;
  if(pending)h+=`<div class="msg"><span>${pending.w.map(esc).join(" ")}</span><span class="sp"></span><button data-act="rep">Raporu kopyala</button><button data-act="yes">Yine de yükle</button><button data-act="no">Vazgeç</button></div>${repTxt?`<textarea readonly style="width:100%;height:140px;margin-bottom:16px">${esc(repTxt)}</textarea>`:""}`;
  if(bn)h+=`<div class="msg" style="background:var(--chip);color:var(--fg)"><span>${esc(bn)}</span><span class="sp"></span><button data-act="bnx">Tamam</button></div>`;
@@ -482,7 +484,7 @@ function findTbl(A){for(let i=0;i<Math.min(50,A.length);i++){const N=A[i].map(no
  const W=Math.max(0,...A.slice(0,300).map(r=>r.length));let best=-1,bc=0;for(let c=0;c<W;c++){let n=0,t=0;for(const r of A.slice(0,400)){const v=String(r[c]??"").trim();if(v){t++;if(SKU.test(v))n++}}if(n>=3&&n>=t*0.5&&n>bc){bc=n;best=c}}
  if(best<0)return null;const fr=A.findIndex(r=>SKU.test(String(r[best]??"").trim()));let hi=fr-1;while(hi>=0&&A[hi].filter(x=>String(x).trim()!=="").length<3)hi--;
  const N=hi>=0?A[hi].map(norm):[],e1=N.indexOf("envanter"),ei=e1>=0?e1:N.findIndex(c=>EA.includes(c));if(ei<0)return null;return{hi,ki:best,ei,how:"içerik"}}
-async function copyDiag(){const t=JSON.stringify({...(diag||{}),ekran:msg,bulut_kayit:bLog,bulut_bagli:!!B,surum:"s.28"},null,1);let ok=false;
+async function copyDiag(){const t=JSON.stringify({...(diag||{}),ekran:msg,bulut_kayit:bLog,bulut_bagli:!!B,surum:"s.29"},null,1);let ok=false;
  try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
  if(!ok){try{const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();ok=document.execCommand("copy");a.remove()}catch(e){}}
  if(!ok){repTxt=t;render()}return ok}
@@ -492,7 +494,7 @@ async function dosyaOku(f){const ab=await f.arrayBuffer();if(!/\.(csv|txt)$/i.te
  let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(ab)}catch(e){t=new TextDecoder("windows-1254").decode(ab)}t=t.replace(/^\uFEFF/,"");
  const ilk=t.split("\n").slice(0,20).join("\n"),say=c=>ilk.split(c).length-1,ayr=[["\t",say("\t")],[";",say(";")],[",",say(",")],["|",say("|")]].sort((a,b)=>b[1]-a[1])[0][0];
  return XLSX.read(t,{type:"string",FS:ayr,raw:true})}
-async function onFile0(f){diag={v:"s.28",file:{name:f.name,size:f.size,mod:fmt(f.lastModified)},xlsx:typeof XLSX};repTxt="";
+async function onFile0(f){diag={v:"s.29",file:{name:f.name,size:f.size,mod:fmt(f.lastModified)},xlsx:typeof XLSX};repTxt="";
  try{await xlsxYukle();
   const wb=await dosyaOku(f);let raw=[],seen="",rep="";diag.sheets=wb.SheetNames;
   for(const sn of wb.SheetNames){const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:""});diag.firstRows=diag.firstRows||A.slice(0,8).map(r=>r.map(String).filter(Boolean).join(" | ").slice(0,300));seen+=sn+" ["+(A[0]||[]).filter(String).slice(0,8).join(" | ")+"] ";
@@ -572,7 +574,14 @@ document.addEventListener("pointerdown",e=>{const th=e.target.closest("th[data-s
 document.addEventListener("pointermove",e=>{if(!dg)return;if(!dg.on&&Math.abs(e.clientX-dg.x)>8){dg.on=true;document.body.style.cursor="grabbing"}if(!dg.on)return;document.querySelectorAll("th.dt").forEach(x=>x.classList.remove("dt","dl","dr"));const el=document.elementFromPoint(e.clientX,e.clientY),th=el&&el.closest?el.closest("th[data-sort]"):null;if(th&&th.dataset.sort!==dg.k){const r=th.getBoundingClientRect();dg.t=th.dataset.sort;dg.after=e.clientX>r.left+r.width/2;th.classList.add("dt",dg.after?"dr":"dl")}else dg.t=null});
 document.addEventListener("pointerup",()=>{if(!dg)return;const d=dg;dg=null;document.body.style.cursor="";document.querySelectorAll("th.dt").forEach(x=>x.classList.remove("dt","dl","dr"));if(d.on){dgDone=true;setTimeout(()=>dgDone=false,80);if(d.t)moveCol(d.k,d.t,d.after)}});
 window.addEventListener("hashchange",render);
-async function veriYukle(){await Promise.all(["data","counted","cw","cp","prev","h1b","custom","forms","svidx","defter","kirik","sayimk","listek"].map(k=>kvGet(k)));data=await kvGet("data")||null;if(data)data.rows=data.rows.filter(r=>String(r.kod).trim()!=="");counted=await kvGet("counted")||{};cw=await kvGet("cw")||{};cp=await kvGet("cp")||{order:[],on:{},v:CP_SURUM};if(cp.v!==CP_SURUM){cp={order:[],on:{},v:CP_SURUM};kvSet("cp",cp)}prev=await kvGet("prev")||null;h1b=(await kvGet("h1b"))!==false;custom=(await kvGet("custom"))||[];forms=(await kvGet("forms"))||{};ikL=(await kvGet("svidx"))||[];defter=(await kvGet("defter"))||{e:{},a:{}};kirik=(await kvGet("kirik"))||{list:[],hist:[]};sk=(await kvGet("sayimk"))||{bas:0,say:{},son:[]};lkMetin=(await kvGet("listek"))||"";imgDir=await kvGet("imgdir")||null;if(imgDir){try{if(await imgDir.queryPermission({mode:"read"})!=="granted")imgPerm=true}catch(e){imgDir=null}}kbiC=null;gcFor=null;render()}
+// Demo verisi: 3 ürün, renk ve beden varyantları, eksi stok, yoldaki ve kırık örnekleri.
+function demoVeri(){const H=["Ürün Kodu","Barkod","Renk Kodu","Ürün Adı","Renk Açıklaması","Beden","Envanter","Onaylanmamış Sevkler","Ürün Ana Grubu","Marka Açıklama","Yıl-Sezon Açıklama"];
+ const U=[["1KHAVL0212","Pamuklu Banyo Havlusu","BANYO",[["124","Gri"],["101","Beyaz"]],["50x90","70x140"]],["1KFINC0394","Loris Fincan","MUTFAK",[["101","Beyaz"],["306","Lacivert"]],["."]],["1KNEVR0077","Kareli Nevresim Takımı","YATAK ODASI",[["124","Gri"],["512","Bej"]],["Tek Kişilik","Çift Kişilik"]]];
+ const E=[4,-1,2,6,3,-2,0,5,1,3,2,0],S=[0,2,1,0,4,0,0,0,3,0,0,2];let i=0;const rows=[];
+ for(const[ana,ad,grup,R,Bd]of U)for(const[rk,renk]of R)for(const bd of Bd){const kod=ana+rk,bar="86821161"+String(10000+i*137).slice(-5),env=E[i%E.length],sevk=S[i%S.length];i++;const v=[kod,bar,rk,ad,renk,bd,env,sevk,grup,"English Home","2026 Kış"];rows.push({kod,bar,rk,ad,renk,beden:bd,env,sevk,grup,marka:"English Home",sezon:"2026 Kış",...Object.fromEntries(v.map((x,j)=>["c"+j,x]))})}
+ kirik={list:[{id:"kd1",bar:rows[0].bar,adet:1,tarih:Date.now()},{id:"kd2",bar:rows[5].bar,adet:2,tarih:Date.now()}],hist:[]};
+ return{rows,meta:{name:"demo.xlsx",fileDate:Date.now(),uploadedAt:Date.now(),rep:"DEMO",cols:H.map((h,j)=>({k:"c"+j,l:h,n:j===6||j===7,e:false,w:j===3?220:j===1?130:110}))}}}
+async function veriYukle(){if(DEMO){data=demoVeri();defter={e:{},a:{}};cp={order:[],on:{},v:CP_SURUM};render();return}await Promise.all(["data","counted","cw","cp","prev","h1b","custom","forms","svidx","defter","kirik","sayimk","listek"].map(k=>kvGet(k)));data=await kvGet("data")||null;if(data)data.rows=data.rows.filter(r=>String(r.kod).trim()!=="");counted=await kvGet("counted")||{};cw=await kvGet("cw")||{};cp=await kvGet("cp")||{order:[],on:{},v:CP_SURUM};if(cp.v!==CP_SURUM){cp={order:[],on:{},v:CP_SURUM};kvSet("cp",cp)}prev=await kvGet("prev")||null;h1b=(await kvGet("h1b"))!==false;custom=(await kvGet("custom"))||[];forms=(await kvGet("forms"))||{};ikL=(await kvGet("svidx"))||[];defter=(await kvGet("defter"))||{e:{},a:{}};kirik=(await kvGet("kirik"))||{list:[],hist:[]};sk=(await kvGet("sayimk"))||{bas:0,say:{},son:[]};lkMetin=(await kvGet("listek"))||"";imgDir=await kvGet("imgdir")||null;if(imgDir){try{if(await imgDir.queryPermission({mode:"read"})!=="granted")imgPerm=true}catch(e){imgDir=null}}kbiC=null;gcFor=null;render()}
 // Envanter buluttan gelirken "yükleniyor" göstergesi
 const veriYukle0=veriYukle;veriYukle=async()=>{if(!data){yukMsg="Envanter yükleniyor…";render()}try{await veriYukle0()}finally{yukMsg="";render()}};
 vkKur();veriYukle();
