@@ -301,15 +301,16 @@ function lkSonuc(){if(!data)return[];return lkKalemler().map(q=>{let R;
  const V=new Map();let yol=0;for(const x of R){const k=x.kod+"|"+x.renk+"|"+x.beden;const v=V.get(k)||{ad:(String(x.kod).length>q.length&&/^1K/i.test(x.kod)?String(x.kod).slice(-3)+" ":"")+(x.renk||"")+(x.beden&&x.beden!=="."?" "+x.beden:""),env:0};v.env+=Number(x.env)||0;V.set(k,v);yol+=Number(x.sevk)||0}
  const A=[...V.values()],pos=A.filter(v=>v.env>0),neg=A.filter(v=>v.env<0),top=pos.reduce((t,v)=>t+v.env,0);
  const ip=(pos.length?pos.map(v=>v.ad.trim()+": "+v.env).join(" · "):"Stoğu olan renk yok")+(neg.length?"  |  Sayılmayan eksi: "+neg.map(v=>v.ad.trim()+": "+v.env).join(" · "):"")+(yol?"  |  Yolda: "+yol:"");
- return{q,ad:R[0].ad,durum:top>0?"Var":"Yok",top,ip,neg:neg.length>0}})}
+ const RS=R.slice().sort((a,b)=>String(a.kod).localeCompare(String(b.kod),"tr")||so(a.beden)-so(b.beden));
+ return{q,ad:R[0].ad,durum:top>0?"Var":"Yok",top,ip,neg:neg.length>0,R:RS}})}
 const lkChip=()=>{const L=lkSonuc();if(!L.length)return"Liste yok";const v=L.filter(x=>x.durum==="Var").length;return v+" var · "+(L.length-v)+" yok"};
 function lkView(){const L=lkSonuc(),v=L.filter(x=>x.durum==="Var").length,y=L.filter(x=>x.durum==="Yok").length,e=L.length-v-y;
  return`<div class="ov"><div class="dlg" style="max-width:900px"><div class="top"><span class="ttl">Liste kontrolü</span>${L.length?`<span class="chip">${L.length} kalem · ${v} var · ${y} yok${e?" · "+e+" envanterde yok":""}</span>`:""}<span class="sp"></span><button data-act="close">Kapat</button></div>
  <textarea id="lkt" aria-label="Kod listesi" placeholder="Kodları ya da barkodları yapıştır (alt alta, virgül ya da boşlukla)" style="width:100%;height:120px;font:13px monospace;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:8px;box-sizing:border-box">${esc(lkMetin)}</textarea>
  <div class="top" style="margin-top:8px"><button class="dk" data-act="lkok">Kontrol et</button>${L.length?`<button data-act="lkkop">Sonucu kopyala</button><button data-act="lkxls">Excel indir</button>`:""}<span class="sp"></span><span class="date"><b style="color:#e8830c">■</b> Eksi renk var · Satırın üzerine gel: renk dağılımı</span></div>
- ${L.length?`<div class="box"><table style="min-width:0"><tr><th>Kod / barkod</th><th>Ürün adı</th><th class="n">Stok</th><th>Durum</th></tr>${L.map(x=>`<tr class="lk-s${x.neg?" lk-neg":""}" data-ip="${esc(x.ip)}"><td>${esc(x.q)}</td><td style="white-space:normal">${esc(x.ad)}</td><td class="n">${x.top}</td><td><span class="chip ${x.durum==="Var"?"":"w"}">${x.durum}</span></td></tr>`).join("")}</table></div>`:'<div class="empty">Listeyi yapıştırıp Kontrol et\'e bas.</div>'}
+ ${L.length?(()=>{kSet();const TC=tcols(),N=TC.length;return`<div class="box"><table style="table-layout:fixed;min-width:0;width:${tw(TC,0)}px">${cg(TC,0)}<tr>${TC.map(x=>`<th class="${x[2]||""}">${esc(x[1])}</th>`).join("")}</tr>${L.map(x=>`<tr class="lk-s${x.neg?" lk-neg":""}" data-ip="${esc(x.ip)}"><td colspan="${N}" style="background:var(--chip);white-space:normal"><b>${esc(x.q)}</b>${x.ad?" · "+esc(x.ad):""}${x.R?` · Stok: <b>${x.top}</b>`:""} <span class="chip ${x.durum==="Var"?"":"w"}">${x.durum}</span></td></tr>${(x.R||[]).map(r=>`<tr data-pk="${esc(r.kod)}" class="${rc(r)}">${TC.map(c=>`<td class="${c[2]||""}${(c[0]==="env")&&r.env<0?" neg":""}">${esc(r[c[0]])}</td>`).join("")}</tr>`).join("")}`).join("")}</table></div>`})():'<div class="empty">Listeyi yapıştırıp Kontrol et\'e bas.</div>'}
  </div></div>`}
-function lkTsv(){return[["Kod","Ürün adı","Stok","Durum","Renkler"],...lkSonuc().map(x=>[x.q,x.ad,x.top,x.durum,x.ip])].map(r=>r.join("\t")).join("\n")}
+function lkTsv(){if(data)kSet();const TC=data?tcols():[],t=v=>String(v??"").replace(/[\t\n]/g," "),out=[["Aranan","Durum","Ürün stoğu",...TC.map(c=>c[1])]];for(const x of lkSonuc()){if(!x.R||!x.R.length){out.push([x.q,x.durum,x.top]);continue}for(const r of x.R)out.push([x.q,x.durum,x.top,...TC.map(c=>r[c[0]])])}return out.map(r=>r.map(t).join("\t")).join("\n")}
 // Yeni araç ekle penceresindeki "Yapay zekâ istemi": başka bir sohbete verilecek ayrıntılı tarif.
 // Yüklü envanterin gerçek sütun adları ve örnek satır da eklenir.
 function aracIstemi(){
@@ -400,7 +401,7 @@ function render(){
  const tab=B||location.hash==="#veri"?"veri":"araclar";
  let h=B?gomuluUst():`<div class="top">${B?"":`<button data-act="tab" data-t="araclar" class="${tab==="araclar"?"on":""}">Araçlar</button><button data-act="tab" data-t="veri" class="${tab==="veri"?"on":""}">Veri</button>`}<input type="search" id="bs" placeholder="Barkod okut veya ürün kodu yaz, Enter" aria-label="Barkod ara" style="flex:1 1 260px;min-width:0;max-width:420px">${kamBtn("bs")}<span class="sp"></span>`;
  if(data&&!B){const old=Date.now()-data.meta.fileDate>864e5;h+=`<span class="date">${data.meta.rep?"Envanter tarihi: <b>"+data.meta.rep+"</b> · ":""}Dosya: ${fmt(data.meta.fileDate)} · Yüklendi: ${fmt(data.meta.uploadedAt)} · ${data.rows.length} satır</span>`}
- if(!B)h+=`<span class="date">s.30</span><input id="fd" type="file" webkitdirectory hidden><label class="btn dk">Envanter dosyası yükle<input id="f" type="file" accept=".xlsx,.xls,.xlsb,.csv,.txt" hidden></label></div>`;
+ if(!B)h+=`<span class="date">s.31</span><input id="fd" type="file" webkitdirectory hidden><label class="btn dk">Envanter dosyası yükle<input id="f" type="file" accept=".xlsx,.xls,.xlsb,.csv,.txt" hidden></label></div>`;
  if(msg)h+=`<div class="msg"><span>${esc(msg)}</span><span class="sp"></span><button data-act="rep">Hata raporunu kopyala</button></div>${repTxt?`<textarea readonly style="width:100%;height:140px;margin-bottom:16px">${esc(repTxt)}</textarea>`:""}`;
  if(pending)h+=`<div class="msg"><span>${pending.w.map(esc).join(" ")}</span><span class="sp"></span><button data-act="rep">Raporu kopyala</button><button data-act="yes">Yine de yükle</button><button data-act="no">Vazgeç</button></div>${repTxt?`<textarea readonly style="width:100%;height:140px;margin-bottom:16px">${esc(repTxt)}</textarea>`:""}`;
  if(bn)h+=`<div class="msg" style="background:var(--chip);color:var(--fg)"><span>${esc(bn)}</span><span class="sp"></span><button data-act="bnx">Tamam</button></div>`;
@@ -492,7 +493,7 @@ function findTbl(A){for(let i=0;i<Math.min(50,A.length);i++){const N=A[i].map(no
  const W=Math.max(0,...A.slice(0,300).map(r=>r.length));let best=-1,bc=0;for(let c=0;c<W;c++){let n=0,t=0;for(const r of A.slice(0,400)){const v=String(r[c]??"").trim();if(v){t++;if(SKU.test(v))n++}}if(n>=3&&n>=t*0.5&&n>bc){bc=n;best=c}}
  if(best<0)return null;const fr=A.findIndex(r=>SKU.test(String(r[best]??"").trim()));let hi=fr-1;while(hi>=0&&A[hi].filter(x=>String(x).trim()!=="").length<3)hi--;
  const N=hi>=0?A[hi].map(norm):[],e1=N.indexOf("envanter"),ei=e1>=0?e1:N.findIndex(c=>EA.includes(c));if(ei<0)return null;return{hi,ki:best,ei,how:"içerik"}}
-async function copyDiag(){const t=JSON.stringify({...(diag||{}),ekran:msg,bulut_kayit:bLog,bulut_bagli:!!B,surum:"s.30"},null,1);let ok=false;
+async function copyDiag(){const t=JSON.stringify({...(diag||{}),ekran:msg,bulut_kayit:bLog,bulut_bagli:!!B,surum:"s.31"},null,1);let ok=false;
  try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
  if(!ok){try{const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();ok=document.execCommand("copy");a.remove()}catch(e){}}
  if(!ok){repTxt=t;render()}return ok}
@@ -502,7 +503,7 @@ async function dosyaOku(f){const ab=await f.arrayBuffer();if(!/\.(csv|txt)$/i.te
  let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(ab)}catch(e){t=new TextDecoder("windows-1254").decode(ab)}t=t.replace(/^\uFEFF/,"");
  const ilk=t.split("\n").slice(0,20).join("\n"),say=c=>ilk.split(c).length-1,ayr=[["\t",say("\t")],[";",say(";")],[",",say(",")],["|",say("|")]].sort((a,b)=>b[1]-a[1])[0][0];
  return XLSX.read(t,{type:"string",FS:ayr,raw:true})}
-async function onFile0(f){diag={v:"s.30",file:{name:f.name,size:f.size,mod:fmt(f.lastModified)},xlsx:typeof XLSX};repTxt="";
+async function onFile0(f){diag={v:"s.31",file:{name:f.name,size:f.size,mod:fmt(f.lastModified)},xlsx:typeof XLSX};repTxt="";
  try{await xlsxYukle();
   const wb=await dosyaOku(f);let raw=[],seen="",rep="";diag.sheets=wb.SheetNames;
   for(const sn of wb.SheetNames){const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:""});diag.firstRows=diag.firstRows||A.slice(0,8).map(r=>r.map(String).filter(Boolean).join(" | ").slice(0,300));seen+=sn+" ["+(A[0]||[]).filter(String).slice(0,8).join(" | ")+"] ";
