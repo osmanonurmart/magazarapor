@@ -148,7 +148,9 @@ const tw=(c,chk)=>c.reduce((s,x)=>s+W(x[0],x[3]),0)+(chk?44:0)+(imgOn()?44:0);
 const cg=(c,chk)=>`<colgroup>${chk?'<col style="width:44px">':""}${imgOn()?'<col style="width:44px">':""}${c.map(x=>`<col data-col="${x[0]}" style="width:${W(x[0],x[3])}px">`).join("")}</colgroup>`;
 const visCols=()=>{let C=(data.meta.cols||VC.map(x=>({k:x[0],l:x[1],n:x[2]==="n",e:!data.rows.some(r=>String(r[x[0]]??"")!=="")}))).filter(c=>norm(c.l)!=="barkod");const bc={k:"bar",l:"Barkod",n:false,e:!data.rows.some(r=>r.bar),w:130},ki=C.findIndex(c=>norm(c.l)==="urun kodu");C=C.slice();C.splice(ki>=0?ki+1:0,0,bc);const kc={k:"kr",l:"Kırık",n:true,e:!kirik.list.length,w:70},ei=C.findIndex(c=>norm(c.l)==="envanter");C.splice(ei>=0?ei+1:C.length,0,kc);const yer=(c,i)=>{if(cp.order.length){const p=cp.order.indexOf(c.l);return p<0?1e6+i:p}const v=varsSira(c.l);return v<0?1e6+i:v};return C.map((c,i)=>[c,i]).sort((a,b)=>yer(a[0],a[1])-yer(b[0],b[1])).map(x=>x[0])};
 // Varsayılan görünen sütunlar (sırasıyla); diğerleri Sütunlar menüsünden açılabilir.
-const VARS_SUT=["urun kodu","barkod","urun adi","renk kodu","beden","envanter","onaylanmamis sevkler","onaysiz sevk","kirik"];
+const VARS_SUT=["barkod","urun kodu","urun adi","beden","envanter","onaylanmamis sevkler","onaysiz sevk"];
+// Varsayılan sütunlar değişince eski sütun seçimi bir kez sıfırlanır (sürüm 2).
+const CP_SURUM=2;
 const varsSira=l=>VARS_SUT.indexOf(norm(l).replace(/ü/g,"u").replace(/ş/g,"s").replace(/ç/g,"c").replace(/ğ/g,"g").replace(/ö/g,"o"));
 const showC=c=>cp.on[c.l]!==undefined?cp.on[c.l]:varsSira(c.l)>=0;
 const tcols=()=>visCols().filter(showC).map(c=>[c.k,c.l,c.n?"n":"",c.w]);
@@ -389,7 +391,7 @@ function render(){
  const tab=B||location.hash==="#veri"?"veri":"araclar";
  let h=B?gomuluUst():`<div class="top">${B?"":`<button data-act="tab" data-t="araclar" class="${tab==="araclar"?"on":""}">Araçlar</button><button data-act="tab" data-t="veri" class="${tab==="veri"?"on":""}">Veri</button>`}<input type="search" id="bs" placeholder="Barkod okut veya ürün kodu yaz, Enter" aria-label="Barkod ara" style="flex:1 1 260px;min-width:0;max-width:420px">${kamBtn("bs")}<span class="sp"></span>`;
  if(data&&!B){const old=Date.now()-data.meta.fileDate>864e5;h+=`<span class="date">${data.meta.rep?"Envanter tarihi: <b>"+data.meta.rep+"</b> · ":""}Dosya: ${fmt(data.meta.fileDate)} · Yüklendi: ${fmt(data.meta.uploadedAt)} · ${data.rows.length} satır</span>`}
- if(!B)h+=`<span class="date">s.27</span><input id="fd" type="file" webkitdirectory hidden><label class="btn dk">Envanter dosyası yükle<input id="f" type="file" accept=".xlsx,.xls,.xlsb,.csv,.txt" hidden></label></div>`;
+ if(!B)h+=`<span class="date">s.28</span><input id="fd" type="file" webkitdirectory hidden><label class="btn dk">Envanter dosyası yükle<input id="f" type="file" accept=".xlsx,.xls,.xlsb,.csv,.txt" hidden></label></div>`;
  if(msg)h+=`<div class="msg"><span>${esc(msg)}</span><span class="sp"></span><button data-act="rep">Hata raporunu kopyala</button></div>${repTxt?`<textarea readonly style="width:100%;height:140px;margin-bottom:16px">${esc(repTxt)}</textarea>`:""}`;
  if(pending)h+=`<div class="msg"><span>${pending.w.map(esc).join(" ")}</span><span class="sp"></span><button data-act="rep">Raporu kopyala</button><button data-act="yes">Yine de yükle</button><button data-act="no">Vazgeç</button></div>${repTxt?`<textarea readonly style="width:100%;height:140px;margin-bottom:16px">${esc(repTxt)}</textarea>`:""}`;
  if(bn)h+=`<div class="msg" style="background:var(--chip);color:var(--fg)"><span>${esc(bn)}</span><span class="sp"></span><button data-act="bnx">Tamam</button></div>`;
@@ -480,7 +482,7 @@ function findTbl(A){for(let i=0;i<Math.min(50,A.length);i++){const N=A[i].map(no
  const W=Math.max(0,...A.slice(0,300).map(r=>r.length));let best=-1,bc=0;for(let c=0;c<W;c++){let n=0,t=0;for(const r of A.slice(0,400)){const v=String(r[c]??"").trim();if(v){t++;if(SKU.test(v))n++}}if(n>=3&&n>=t*0.5&&n>bc){bc=n;best=c}}
  if(best<0)return null;const fr=A.findIndex(r=>SKU.test(String(r[best]??"").trim()));let hi=fr-1;while(hi>=0&&A[hi].filter(x=>String(x).trim()!=="").length<3)hi--;
  const N=hi>=0?A[hi].map(norm):[],e1=N.indexOf("envanter"),ei=e1>=0?e1:N.findIndex(c=>EA.includes(c));if(ei<0)return null;return{hi,ki:best,ei,how:"içerik"}}
-async function copyDiag(){const t=JSON.stringify({...(diag||{}),ekran:msg,bulut_kayit:bLog,bulut_bagli:!!B,surum:"s.27"},null,1);let ok=false;
+async function copyDiag(){const t=JSON.stringify({...(diag||{}),ekran:msg,bulut_kayit:bLog,bulut_bagli:!!B,surum:"s.28"},null,1);let ok=false;
  try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
  if(!ok){try{const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();ok=document.execCommand("copy");a.remove()}catch(e){}}
  if(!ok){repTxt=t;render()}return ok}
@@ -490,7 +492,7 @@ async function dosyaOku(f){const ab=await f.arrayBuffer();if(!/\.(csv|txt)$/i.te
  let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(ab)}catch(e){t=new TextDecoder("windows-1254").decode(ab)}t=t.replace(/^\uFEFF/,"");
  const ilk=t.split("\n").slice(0,20).join("\n"),say=c=>ilk.split(c).length-1,ayr=[["\t",say("\t")],[";",say(";")],[",",say(",")],["|",say("|")]].sort((a,b)=>b[1]-a[1])[0][0];
  return XLSX.read(t,{type:"string",FS:ayr,raw:true})}
-async function onFile0(f){diag={v:"s.27",file:{name:f.name,size:f.size,mod:fmt(f.lastModified)},xlsx:typeof XLSX};repTxt="";
+async function onFile0(f){diag={v:"s.28",file:{name:f.name,size:f.size,mod:fmt(f.lastModified)},xlsx:typeof XLSX};repTxt="";
  try{await xlsxYukle();
   const wb=await dosyaOku(f);let raw=[],seen="",rep="";diag.sheets=wb.SheetNames;
   for(const sn of wb.SheetNames){const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:""});diag.firstRows=diag.firstRows||A.slice(0,8).map(r=>r.map(String).filter(Boolean).join(" | ").slice(0,300));seen+=sn+" ["+(A[0]||[]).filter(String).slice(0,8).join(" | ")+"] ";
@@ -548,7 +550,7 @@ document.addEventListener("click",async e=>{
  if(a==="cols"){cpop=true;render()}
  if(a==="cx"){cpop=false;render()}
  if(a==="call"){visCols().forEach(c=>cp.on[c.l]=true);kvSet("cp",cp);render()}
- if(a==="cdef"){cp.on={};kvSet("cp",cp);render()}
+ if(a==="cdef"){cp.on={};cp.order=[];kvSet("cp",cp);render()}
  if(a==="vx"){vp=null;render()}
  if(a==="vall"||a==="vnone"){vals(vp.k).filter(v=>norm(v).includes(norm(vp.q))).forEach(v=>a==="vall"?vp.sel.add(v):vp.sel.delete(v));render()}
  if(a==="vok"){if(vp.sel.size===0||vp.sel.size>=vals(vp.k).length)delete vs[vp.k];else vs[vp.k]=[...vp.sel];vp=null;page=0;render()}
@@ -570,7 +572,7 @@ document.addEventListener("pointerdown",e=>{const th=e.target.closest("th[data-s
 document.addEventListener("pointermove",e=>{if(!dg)return;if(!dg.on&&Math.abs(e.clientX-dg.x)>8){dg.on=true;document.body.style.cursor="grabbing"}if(!dg.on)return;document.querySelectorAll("th.dt").forEach(x=>x.classList.remove("dt","dl","dr"));const el=document.elementFromPoint(e.clientX,e.clientY),th=el&&el.closest?el.closest("th[data-sort]"):null;if(th&&th.dataset.sort!==dg.k){const r=th.getBoundingClientRect();dg.t=th.dataset.sort;dg.after=e.clientX>r.left+r.width/2;th.classList.add("dt",dg.after?"dr":"dl")}else dg.t=null});
 document.addEventListener("pointerup",()=>{if(!dg)return;const d=dg;dg=null;document.body.style.cursor="";document.querySelectorAll("th.dt").forEach(x=>x.classList.remove("dt","dl","dr"));if(d.on){dgDone=true;setTimeout(()=>dgDone=false,80);if(d.t)moveCol(d.k,d.t,d.after)}});
 window.addEventListener("hashchange",render);
-async function veriYukle(){await Promise.all(["data","counted","cw","cp","prev","h1b","custom","forms","svidx","defter","kirik","sayimk","listek"].map(k=>kvGet(k)));data=await kvGet("data")||null;if(data)data.rows=data.rows.filter(r=>String(r.kod).trim()!=="");counted=await kvGet("counted")||{};cw=await kvGet("cw")||{};cp=await kvGet("cp")||{order:[],on:{}};prev=await kvGet("prev")||null;h1b=(await kvGet("h1b"))!==false;custom=(await kvGet("custom"))||[];forms=(await kvGet("forms"))||{};ikL=(await kvGet("svidx"))||[];defter=(await kvGet("defter"))||{e:{},a:{}};kirik=(await kvGet("kirik"))||{list:[],hist:[]};sk=(await kvGet("sayimk"))||{bas:0,say:{},son:[]};lkMetin=(await kvGet("listek"))||"";imgDir=await kvGet("imgdir")||null;if(imgDir){try{if(await imgDir.queryPermission({mode:"read"})!=="granted")imgPerm=true}catch(e){imgDir=null}}kbiC=null;gcFor=null;render()}
+async function veriYukle(){await Promise.all(["data","counted","cw","cp","prev","h1b","custom","forms","svidx","defter","kirik","sayimk","listek"].map(k=>kvGet(k)));data=await kvGet("data")||null;if(data)data.rows=data.rows.filter(r=>String(r.kod).trim()!=="");counted=await kvGet("counted")||{};cw=await kvGet("cw")||{};cp=await kvGet("cp")||{order:[],on:{},v:CP_SURUM};if(cp.v!==CP_SURUM){cp={order:[],on:{},v:CP_SURUM};kvSet("cp",cp)}prev=await kvGet("prev")||null;h1b=(await kvGet("h1b"))!==false;custom=(await kvGet("custom"))||[];forms=(await kvGet("forms"))||{};ikL=(await kvGet("svidx"))||[];defter=(await kvGet("defter"))||{e:{},a:{}};kirik=(await kvGet("kirik"))||{list:[],hist:[]};sk=(await kvGet("sayimk"))||{bas:0,say:{},son:[]};lkMetin=(await kvGet("listek"))||"";imgDir=await kvGet("imgdir")||null;if(imgDir){try{if(await imgDir.queryPermission({mode:"read"})!=="granted")imgPerm=true}catch(e){imgDir=null}}kbiC=null;gcFor=null;render()}
 // Envanter buluttan gelirken "yükleniyor" göstergesi
 const veriYukle0=veriYukle;veriYukle=async()=>{if(!data){yukMsg="Envanter yükleniyor…";render()}try{await veriYukle0()}finally{yukMsg="";render()}};
 vkKur();veriYukle();
