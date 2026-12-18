@@ -1619,7 +1619,7 @@ if(!document.documentElement.classList.contains('tel')){
 
 // Uygulama sürümü: her güncellemede bir artırılır. Sürüm rozetine tıklayınca
 // sunucudaki sayfanın sürümüyle karşılaştırılır, yenisi varsa sayfa yenilenir.
-const APP_SURUM = 106;
+const APP_SURUM = 107;
 
 // ==================== ARAYÜZ: pencere, onay, bildirim ====================
 // Tarayıcının alert/confirm/prompt pencereleri yerine uygulamaya ait pencereler.
@@ -6140,6 +6140,7 @@ async function a24Yapistir(kap){
   try{ const v = JSON.parse(t); if(v.tur !== 'a24') throw 0; a24Uygula(v); uiBildirim('A24 bilgileri aktarıldı', 'basari', 2500); }
   catch(e){ uiUyari('Panodaki bilgi A24 formundan değil. EBA’da A24 formu açıkken Veri Kopyala yer imine basın.', {ikon:'⚠️'}); return; }
   a24AracCiz(kap);
+  await a24KirikSor(false);
 }
 function a24Tarih(t){ const m = String(t || '').split('-'); return m.length === 3 ? m[2] + '.' + m[1] + '.' + m[0] : '………………'; }
 function a24SayfaHtml(k){
@@ -6176,18 +6177,24 @@ async function veriHazirBekle(){
   for(let i = 0; i < 75; i++){ const w = veriPencere(); if(w && w.veriYuklendi && typeof w.veriKirikBul === 'function') return w; await new Promise(r=> setTimeout(r, 200)); }
   return null;
 }
-// Mevcut kırığı olan bütün ürünler tek pencerede sorulur: her satırda ad, renk, barkod, mevcut kırık ve çıkan adet,
-// yanında "kaç adet listeden düşülsün" kutusu. Sonuç: her satır için sayı, Vazgeç'te null.
-function a24KirikPencere(S){
+// Tutanaktaki ürünler tek pencerede gösterilir. Mevcut kırık listesinde olanlarda ad, renk, barkod, mevcut kırık, çıkan adet
+// ve "kaç adet listeden düşülsün" kutusu (− / +); listede olmayanlar "yeni gelen ürünün kırığı" olarak yazılır.
+// yaz: Yazdır'dan mı (düğme adları). Sonuç: her satır için sayı, Vazgeç'te null.
+function a24KirikPencere(S, yaz){
   return new Promise(res=>{
-    const e = escapeHtml, ov = document.createElement('div');
+    const e = escapeHtml, ov = document.createElement('div'), var_ = S.some(x=> x.m > 0);
     ov.className = 'ui-ov';
-    ov.innerHTML = `<div class="ui-dlg sola" style="max-width:560px;width:calc(100vw - 32px)"><div class="ui-ikon">💔</div><div class="ui-baslik">Mevcut kırık kontrolü</div>
-      <div class="ui-mesaj">Bu ürünlerin mevcut kırık listesinde kaydı var. Tutanakla çıkanlardan kaçı mevcut kırık? Yazılan adet listeden düşülür; yeni gelen ürünün kırığıysa 0 yazın.</div>
-      <div style="max-height:52vh;overflow:auto;margin:10px 0">${S.map((x, i)=>`<div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #eee">
+    const satir = (x, i)=> x.m > 0 ? `<div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #eee">
         <div style="text-align:left"><div style="font-weight:700">${e(x.bas)}</div><div style="font-size:12px;color:#666;line-height:1.45">Barkod: ${e(x.bar || '-')}<br>Ürün kodu: ${e(x.sku)}<br>Mevcut kırık: <b>${x.m}</b> · Tutanakla çıkan: <b>${x.a}</b></div></div>
-        <div><div style="display:flex;align-items:center;gap:4px"><button type="button" class="ui-btn" data-adim="-1" data-j="${i}" aria-label="Azalt" style="flex:none;width:36px;min-width:0;height:40px;padding:0;font-size:20px">−</button><input class="ui-input" type="number" inputmode="numeric" min="0" max="${x.enCok}" value="${x.enCok}" data-i="${i}" aria-label="${e(x.bas)} listeden düşülecek adet" style="margin:0;text-align:center;width:52px;min-width:0;padding:6px 2px;-moz-appearance:textfield"><button type="button" class="ui-btn" data-adim="1" data-j="${i}" aria-label="Artır" style="flex:none;width:36px;min-width:0;height:40px;padding:0;font-size:20px">+</button></div><div style="font-size:11px;color:#888;text-align:center">0–${x.enCok}</div></div></div>`).join('')}</div>
-      <div class="ui-btns" style="flex-direction:column"><button type="button" class="ui-btn birincil" data-k="dus">Listeden düş ve yazdır</button><button type="button" class="ui-btn" data-k="sifir">Hiçbirini düşme, yazdır</button><button type="button" class="ui-btn" data-k="vaz">Vazgeç (yazdırma)</button></div></div>`;
+        <div><div style="display:flex;align-items:center;gap:4px"><button type="button" class="ui-btn" data-adim="-1" data-j="${i}" aria-label="Azalt" style="flex:none;width:36px;min-width:0;height:40px;padding:0;font-size:20px">−</button><input class="ui-input" type="number" inputmode="numeric" min="0" max="${x.enCok}" value="${x.enCok}" data-i="${i}" aria-label="${e(x.bas)} listeden düşülecek adet" style="margin:0;text-align:center;width:52px;min-width:0;padding:6px 2px;-moz-appearance:textfield"><button type="button" class="ui-btn" data-adim="1" data-j="${i}" aria-label="Artır" style="flex:none;width:36px;min-width:0;height:40px;padding:0;font-size:20px">+</button></div><div style="font-size:11px;color:#888;text-align:center">0–${x.enCok}</div></div></div>`
+      : `<div style="text-align:left;padding:10px 0;border-top:1px solid #eee"><div style="font-weight:700">${e(x.bas)}</div><div style="font-size:12px;color:#666;line-height:1.45">Ürün kodu: ${e(x.sku)} · Tutanakla çıkan: <b>${x.a}</b><br><span style="color:#8a6d1f">Mevcut kırık listesinde yok: yeni gelen ürünün kırığı sayılır, listeden bir şey düşülmez.</span></div></div>`;
+    const B = var_
+      ? `<button type="button" class="ui-btn birincil" data-k="dus">${yaz ? 'Listeden düş ve yazdır' : 'Listeden düş'}</button><button type="button" class="ui-btn" data-k="sifir">${yaz ? 'Hiçbirini düşme, yazdır' : 'Hiçbirini düşme'}</button><button type="button" class="ui-btn" data-k="vaz">${yaz ? 'Vazgeç (yazdırma)' : 'Sonra karar ver'}</button>`
+      : `<button type="button" class="ui-btn birincil" data-k="sifir">${yaz ? 'Yazdır' : 'Tamam'}</button>${yaz ? '<button type="button" class="ui-btn" data-k="vaz">Vazgeç (yazdırma)</button>' : ''}`;
+    ov.innerHTML = `<div class="ui-dlg sola" style="max-width:560px;width:calc(100vw - 32px)"><div class="ui-ikon">💔</div><div class="ui-baslik">Mevcut kırık kontrolü</div>
+      <div class="ui-mesaj">${var_ ? 'Bu tutanaktaki bazı ürünlerin mevcut kırık listesinde kaydı var. Tutanakla çıkanlardan kaçı mevcut kırık? Yazılan adet listeden düşülür; yeni gelen ürünün kırığıysa 0 yazın.' : 'Bu tutanaktaki ürünlerin hiçbiri mevcut kırık listesinde yok. Hepsi yeni gelen ürünün kırığı sayılır.'}</div>
+      <div style="max-height:52vh;overflow:auto;margin:10px 0">${S.map(satir).join('')}</div>
+      <div class="ui-btns" style="flex-direction:column">${B}</div></div>`;
     const bitir = v=>{ ov.remove(); res(v); };
     ov.addEventListener('click', ev=>{
       if(ev.target === ov) return bitir(null);
@@ -6197,37 +6204,43 @@ function a24KirikPencere(S){
       if(k === 'vaz') return bitir(null);
       if(k === 'sifir') return bitir(S.map(()=> 0));
       if(k === 'dus'){
-        let ok = true; const N = S.map((x, i)=>{ const inp = ov.querySelector(`[data-i="${i}"]`), n = parseInt(inp.value, 10), g = !isNaN(n) && n >= 0 && n <= x.enCok; inp.style.borderColor = g ? '' : '#c0392b'; if(!g) ok = false; return n; });
+        let ok = true; const N = S.map((x, i)=>{ if(!(x.m > 0)) return 0; const inp = ov.querySelector(`[data-i="${i}"]`), n = parseInt(inp.value, 10), g = !isNaN(n) && n >= 0 && n <= x.enCok; inp.style.borderColor = g ? '' : '#c0392b'; if(!g) ok = false; return n; });
         if(ok) bitir(N);
       }
     });
     document.body.appendChild(ov);
   });
 }
-async function a24KirikSor(){
+// EBA'dan yapıştırınca ve Yazdır'da çalışır. Karar verilen satır (u.dusuldu) bir daha sorulmaz; listede olmayanlar
+// bir kez gösterilir (u.bakildi), sonradan listeye kırık eklenirse yine sorulur.
+async function a24KirikSor(yaz){
   const U = a24.urunler.filter(u=> String(u.sku || '').trim() && !u.dusuldu);
   if(!U.length) return true;
   uiBildirim('Mevcut kırıklar kontrol ediliyor…', '', 0);
   const w = await veriHazirBekle();
-  if(!w){ uiBildirim('Kırık listesi açılamadı, kontrol edilmeden yazdırılıyor', 'hata', 3500); return true; }
-  uiBildirim('', '', 1);
-  const S = [];
-  for(const u of U){
-    const K = w.veriKirikBul(u.sku), m = K.adet, a = Math.max(1, parseInt(u.adet, 10) || 1);
-    if(!m){ u.dusuldu = true; continue; }
-    S.push({u, sku:u.sku, m, a, enCok:Math.min(a, m), bar:[...new Set(K.satir.map(x=> x.bar))].join(', '),
-            bas:((K.ad || u.ad || u.sku) + (K.renk ? ' · ' + K.renk : ''))});
+  if(!w){
+    uiBildirim('', '', 1);
+    return !!(await uiOnay('Mevcut kırık listesi açılamadı (Veri sekmesi yüklenemedi), kırıklar kontrol edilemedi.' + (yaz ? ' Yine de yazdırılsın mı?' : ''), {baslik:'Kırık kontrolü yapılamadı', ikon:'⚠️', evet: yaz ? 'Yazdır' : 'Tamam', hayir:'Vazgeç'})) || !yaz;
   }
-  if(!S.length) return true;
-  const N = await a24KirikPencere(S);
-  if(!N) return false;
+  uiBildirim('', '', 1);
+  const S = U.map(u=>{
+    const K = w.veriKirikBul(u.sku), m = K.adet, a = Math.max(1, parseInt(u.adet, 10) || 1);
+    return {u, sku:u.sku, m, a, enCok:Math.min(a, m), bar:[...new Set(K.satir.map(x=> x.bar))].join(', '),
+            bas:((K.ad || u.ad || u.sku) + (K.renk ? ' · ' + K.renk : ''))};
+  });
+  if(!S.some(x=> x.m > 0) && S.every(x=> x.u.bakildi)) return true;
+  const N = await a24KirikPencere(S, yaz);
+  if(!N) return !yaz;
   let top = 0;
-  for(let i = 0; i < S.length; i++){ if(N[i] > 0) top += await w.veriKirikDus(S[i].sku, N[i], 'A24'); S[i].u.dusuldu = true; }
+  for(let i = 0; i < S.length; i++){
+    if(S[i].m > 0){ if(N[i] > 0) top += await w.veriKirikDus(S[i].sku, N[i], 'A24'); S[i].u.dusuldu = true; }
+    else S[i].u.bakildi = true;
+  }
   if(top) uiBildirim(top + ' adet mevcut kırık listeden düşüldü', 'basari', 2500);
   return true;
 }
 async function a24Yazdir(){
-  if(!(await a24KirikSor())) return;
+  if(!(await a24KirikSor(true))) return;
   a24Baski();
 }
 function a24AracCiz(kap){
@@ -6271,7 +6284,7 @@ function a24AracCiz(kap){
   const sor = kap.querySelector('[data-sor]');
   sor.addEventListener('change', ()=> a24SorumluYaz(sor.value.trim()));
   if(a24Sorumlular === null) a24SorumluOku().then(v=>{ if(document.body.contains(sor) && v) sor.value = v; });
-  kap.querySelectorAll('[data-u]').forEach(i=> i.addEventListener('input', ()=>{ const u = a24.urunler[+i.dataset.u]; u[i.dataset.k] = i.value; u.dusuldu = false; onIzle(); }));
+  kap.querySelectorAll('[data-u]').forEach(i=> i.addEventListener('input', ()=>{ const u = a24.urunler[+i.dataset.u]; u[i.dataset.k] = i.value; u.dusuldu = false; u.bakildi = false; onIzle(); }));
   kap.querySelectorAll('[data-sil]').forEach(b=> b.addEventListener('click', ()=>{ a24.urunler.splice(+b.dataset.sil, 1); if(!a24.urunler.length) a24.urunler.push({sku:'', ad:'', adet:''}); a24AracCiz(kap); }));
   kap.querySelector('[data-a=ekle]').addEventListener('click', ()=>{ a24.urunler.push({sku:'', ad:'', adet:''}); a24AracCiz(kap); });
   kap.querySelector('[data-a=yap]').addEventListener('click', ()=> a24Yapistir(kap));
