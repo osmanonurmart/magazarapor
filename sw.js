@@ -3,7 +3,7 @@
 // internetten istenir, böylece güncellemeler hemen gelir; internet yoksa ya da
 // çok yavaşsa son kaydedilen kopya açılır. Firebase'in veri bağlantılarına
 // dokunulmaz (veriler Firestore'un kendi çevrimdışı önbelleğinden gelir).
-const ONBELLEK = 'magaza-rapor-v1';
+const ONBELLEK = 'magaza-rapor-v2';
 const SABITLER = ['rapor.html', 'simge.svg?v=2', 'simge-180.png?v=2', 'simge-192.png?v=2', 'giris-arka.jpg', 'manifest.webmanifest'];
 const CDN = ['https://www.gstatic.com/firebasejs/', 'https://cdnjs.cloudflare.com/', 'https://fonts.googleapis.com/', 'https://fonts.gstatic.com/'];
 
@@ -31,7 +31,8 @@ self.addEventListener('fetch', e=>{
     e.respondWith((async ()=>{
       const c = await caches.open(ONBELLEK);
       try{
-        const cevap = await Promise.race([fetch(istek), zamanAsimi(6000)]);
+        // no-cache: tarayıcının HTTP önbelleğindeki (GitHub Pages ~10 dk) eski kopya yerine sunucuya sorulur.
+        const cevap = await Promise.race([fetch(istek.url, {cache:'no-cache', credentials:'same-origin'}), zamanAsimi(6000)]);
         if(cevap && cevap.ok) c.put('rapor.html', cevap.clone());
         return cevap;
       }catch(err){
