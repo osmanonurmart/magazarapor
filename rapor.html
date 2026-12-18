@@ -1619,7 +1619,7 @@ if(!document.documentElement.classList.contains('tel')){
 
 // Uygulama sürümü: her güncellemede bir artırılır. Sürüm rozetine tıklayınca
 // sunucudaki sayfanın sürümüyle karşılaştırılır, yenisi varsa sayfa yenilenir.
-const APP_SURUM = 116;
+const APP_SURUM = 117;
 
 // ==================== ARAYÜZ: pencere, onay, bildirim ====================
 // Tarayıcının alert/confirm/prompt pencereleri yerine uygulamaya ait pencereler.
@@ -6922,14 +6922,13 @@ const MR_KILAVUZ = `
 <p><b>Bilgisayarda:</b></p>
 <ul>
 <li>Gönderilenler <b>Gelenler</b> listesinde görünür.</li>
-<li><b>⬇ İndir</b> fotoğrafları numaralı bir klasöre indirir: klasör <b>12</b> içinde <b>1.jpg, 2.jpg, 3.jpg …</b> (en fazla 25).</li>
-<li>Klasör numaraları 1, 2, 3… diye gider; son numara bulutta tutulur, aynı numara bir daha verilmez. Bilgisayar değişse de sıra devam eder.</li>
-<li>Chrome ve Edge'de ilk indirmede bir ana klasör seçilir (ör. Masaüstü'nde "Transfer"); numaralı klasörler doğrudan onun içine açılır ve seçim hatırlanır. Yeri <b>Kayıt yeri → değiştir</b> ile değiştirilir.</li>
-<li>Klasöre yazamayan tarayıcılarda aynı içerik <b>12.zip</b> olarak iner.</li>
-<li>Numara gerekirse <b>Sıradaki klasör → değiştir</b> ile ayarlanır.</li>
-<li>İndirilen kayıtta <b>✓ İndirildi · klasör 12</b> yazar. Kayıt indirildikten <b>7 gün sonra</b> buluttan kendiliğinden silinir; yanında kaç gün kaldığı yazar. Daha önce silmek için 🗑'e basın.</li>
+<li><b>⬇ İndir</b> fotoğrafları klasöre ayırmadan, gün tarihiyle adlandırarak indirir: <b>(1)18.12.2026.jpg, (2)18.12.2026.jpg, (3)18.12.2026.jpg …</b></li>
+<li>Numara o gün içinde sürer: aynı gün ikinci indirme kaldığı yerden devam eder, ertesi gün (1)'den başlar. Son numara bulutta tutulur, bilgisayar değişse de sıra devam eder.</li>
+<li>Chrome ve Edge'de ilk indirmede bir klasör seçilir (ör. Masaüstü'nde "Transfer"); dosyalar doğrudan onun içine yazılır ve seçim hatırlanır. Yeri <b>Kayıt yeri → değiştir</b> ile değiştirilir. Klasörde aynı adla dosya varsa sonraki numara alınır.</li>
+<li>Klasöre yazamayan tarayıcılarda dosyalar aynı adlarla İndirilenler'e tek tek iner.</li>
+<li>İndirilen kayıtta <b>✓ İndirildi · (1)–(4) 18.12.2026</b> yazar. Kayıt indirildikten <b>7 gün sonra</b> buluttan kendiliğinden silinir; yanında kaç gün kaldığı yazar. Daha önce silmek için 🗑'e basın.</li>
 </ul>
-<figure class="hk-gorsel"><img src="guncelleme/transfer-gelenler.jpg" alt="Gelenler listesi" loading="lazy"><figcaption>Bilgisayar: Gelenler, sıradaki klasör numarası ve indirilen kayıt.</figcaption></figure>
+<figure class="hk-gorsel"><img src="guncelleme/transfer-gelenler.jpg" alt="Gelenler listesi" loading="lazy"><figcaption>Bilgisayar: Gelenler ve indirilen kayıt (görsel eski sürümden; artık klasör yerine tarihli dosya adı yazar).</figcaption></figure>
 <a class="hk-yukari" href="#" data-git="mr-bas">↑ İçindekiler</a>
 
 <h3 id="mr-duz">13. Düzenleyici (PDF araçları)</h3>
@@ -7054,7 +7053,7 @@ Adres: <b style="word-break:break-all;">osmanonurmart.github.io/magazarapor/rapo
 <dt>Hedef girerken "fazla değer var" uyarısı çıktı.</dt>
 <dd>Yapıştırılan satırda ayın gün sayısından fazla değer var; toplam sütunu ya da başka bir satır da kopyalanmış olabilir. Sadece 1'inden ayın sonuna kadar olan hücreleri seçip tekrar kopyalayın.</dd>
 <dt>Transfer'de gönderdiğim fotoğraflar nereye iniyor?</dt>
-<dd>Bilgisayarda ⬇ İndir'e basınca seçtiğiniz ana klasörün içine numaralı bir klasör açılır (ör. 12 → 1.jpg, 2.jpg …). Numaralar hiç tekrarlanmaz. Yeri Gelenler'in sağ üstündeki <b>Kayıt yeri → değiştir</b> ile değişir.</dd>
+<dd>Bilgisayarda ⬇ İndir'e basınca fotoğraflar seçtiğiniz klasöre gün tarihiyle iner: (1)18.12.2026.jpg, (2)18.12.2026.jpg … Aynı gün numara kaldığı yerden sürer. Yeri Gelenler'in sağ üstündeki <b>Kayıt yeri → değiştir</b> ile değişir.</dd>
 <dt>Transfer'deki fotoğraflar ne kadar kalır?</dt>
 <dd>İndirilmeyen kayıt siz silene kadar kalır. İndirilen kayıt 7 gün sonra buluttan kendiliğinden silinir; bilgisayara inen dosyalar silinmez.</dd>
 <dt>Kamerada yanlış fotoğraf çektim.</dt>
@@ -7319,7 +7318,8 @@ const THUMB_KENAR = 200;
 let transferCache = [];          // [{id, text, siralar, parcalar, thumbs, createdAtMs, by, indirildi}]
 let trFotolar = [];              // [{full, thumb}]
 let transferMesgul = false;
-let klasorSayac = null;          // en son açılan klasör numarası (bulutta: settings/transfer.klasorSayac)
+let klasorSayac = null;          // eski: en son açılan klasör numarası (bulutta: settings/transfer.klasorSayac)
+let trGunSayac = null;           // günün son dosya numarası {gun:'18.12.2026', no:3} (bulutta: settings/transfer.gunSayac)
 let trKlasor = null;             // FileSystemDirectoryHandle (bu bilgisayarda hatırlanır)
 const KLASOR_DESTEGI = typeof window.showDirectoryPicker === 'function';
 
@@ -7348,6 +7348,7 @@ function listenTransferChanges(){
   }, err=> setTransferDurum('Transferler okunamadı: ' + err.message, true)));
   cloudUnsubs.push(sdb('settings').doc('transfer').onSnapshot(doc=>{
     klasorSayac = doc.exists ? (Number(doc.data().klasorSayac) || 0) : 0;
+    trGunSayac = doc.exists ? (doc.data().gunSayac || null) : null;
     renderTrKlasorBilgi();
   }, err=> setTransferDurum('Klasör sayacı okunamadı: ' + err.message, true)));
 }
@@ -8082,7 +8083,7 @@ function transferKartiOlustur(t, butonlar){
   const bilgi = [transferZaman(t.createdAtMs), t.by, (t.siralar||[]).length ? (t.siralar.length + ' fotoğraf') : '',
                  t.irs6 || t.irs4 || ''].filter(Boolean).join(' · ');
   item.innerHTML = '<div class="tr-item-head"><span>' + escapeHtml(bilgi) +
-    (t.indirildi ? ' <span class="tr-indi-etiket">✓ İndirildi' + (t.klasorNo ? ' · klasör ' + t.klasorNo : '') + '</span>' +
+    (t.indirildi ? ' <span class="tr-indi-etiket">✓ İndirildi' + (t.dosyaAd ? ' · ' + escapeHtml(t.dosyaAd) : t.klasorNo ? ' · klasör ' + t.klasorNo : '') + '</span>' +
                    ' <span class="tr-sil-bilgi">' + silinmeMetni(t) + '</span>' : '') +
     '</span><span class="tr-item-acts"></span></div>';
   const acts = item.querySelector('.tr-item-acts');
@@ -8152,13 +8153,13 @@ function renderTrKlasorBilgi(){
   const el = document.getElementById('trKlasorBilgi');
   if(!el) return;
   if(telefonMu()){ el.innerHTML = ''; return; }
-  const sonraki = (klasorSayac === null) ? '…' : (klasorSayac + 1);
-  let html = 'Sıradaki klasör: <b>' + sonraki + '</b> <button class="tr-link" type="button" onclick="klasorSayacDegistir()">değiştir</button><br>';
+  const gun = trGun(), sonraki = (trGunSayac && trGunSayac.gun === gun ? trGunSayac.no : 0) + 1;
+  let html = 'Sıradaki dosya adı: <b>(' + sonraki + ')' + gun + '.jpg</b><br>';
   if(KLASOR_DESTEGI){
     html += 'Kayıt yeri: <b>' + (trKlasor ? escapeHtml(trKlasor.name) : 'seçilmedi') + '</b> ' +
             '<button class="tr-link" type="button" onclick="trKlasorSec()">' + (trKlasor ? 'değiştir' : 'seç') + '</button>';
   } else {
-    html += '<span style="color:#999;">Bu tarayıcı klasöre yazamıyor, numaralı zip iner (ör. 12.zip)</span>';
+    html += '<span style="color:#999;">Bu tarayıcı klasöre yazamıyor, fotoğraflar İndirilenler klasörüne tek tek iner</span>';
   }
   el.innerHTML = html;
 }
@@ -8264,8 +8265,17 @@ function dosyaIndir(href, ad){
   a.remove();
 }
 
-// Her indirme yeni numaralı bir klasöre gider: 12/1.jpg, 12/2.jpg ...
-// Son numara bulutta tutulur; aynı numara bir daha verilmez.
+// İndirilen fotoğraflar klasöre ayrılmadan, gün tarihiyle adlandırılır: (1)18.12.2026.jpg, (2)18.12.2026.jpg ...
+// Numara o gün için sürer (ikinci indirme kaldığı yerden devam eder). Son numara bulutta günle birlikte tutulur
+// (settings/transfer.gunSayac), seçilen klasörde aynı adla dosya varsa sonraki boş numara alınır.
+const trGun = ()=>{ const d = new Date(); return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + '.' + d.getFullYear(); };
+async function gunNoBul(ana, gun){
+  let enCok = 0;
+  if(!ana) return 0;
+  const re = new RegExp('^\\((\\d+)\\)' + gun.replace(/\./g, '\\.') + '(\\.|$)');
+  for await (const ad of ana.keys()){ const m = String(ad).match(re); if(m) enCok = Math.max(enCok, Number(m[1])); }
+  return enCok;
+}
 async function transferIndir(t){
   if(transferMesgul) return;
   transferMesgul = true;
@@ -8275,35 +8285,30 @@ async function transferIndir(t){
     if(KLASOR_DESTEGI){
       hedef = await trKlasorAl();
       if(!hedef){ setTransferDurum('Klasör seçilmedi.', true); return; }
-    } else {
-      await kutuphaneYukle('jszip');
     }
     const fotolar = [];
     for(let i=0;i<(t.siralar||[]).length;i++){
       setTransferDurum('İndiriliyor ' + (i+1) + '/' + t.siralar.length + '...');
       const f = await transferFotoGetir(t, i);
-      if(f) fotolar.push({ad: (i+1) + '.jpg', blob: await (await fetch(f.data)).blob()});
+      if(f) fotolar.push(await (await fetch(f.data)).blob());
     }
     if(!fotolar.length){ setTransferDurum('Fotoğraf bulunamadı.', true); return; }
-    const sayacDoc = await sdb('settings').doc('transfer').get();
-    let no = (sayacDoc.exists ? (Number(sayacDoc.data().klasorSayac) || 0) : 0) + 1;
-    if(hedef){
-      no = await bosKlasorNo(hedef, no);
-      const klasor = await hedef.getDirectoryHandle(String(no), {create:true});
-      for(const f of fotolar) await dosyaYaz(klasor, f.ad, f.blob);
-    } else {
-      const zip = new JSZip();
-      const kl = zip.folder(String(no));
-      fotolar.forEach(f=> kl.file(f.ad, f.blob));
-      const url = URL.createObjectURL(await zip.generateAsync({type:'blob'}));
-      dosyaIndir(url, no + '.zip');
-      setTimeout(()=> URL.revokeObjectURL(url), 10000);
+    const gun = trGun(), sayacDoc = await sdb('settings').doc('transfer').get(), gs = sayacDoc.exists ? (sayacDoc.data().gunSayac || {}) : {};
+    let son = Math.max(Number(gs.gun === gun ? gs.no : 0) || 0, await gunNoBul(hedef, gun));
+    const ilk = son + 1, adlar = [];
+    for(const blob of fotolar){
+      son++;
+      const ad = '(' + son + ')' + gun + '.jpg';
+      adlar.push(ad);
+      if(hedef) await dosyaYaz(hedef, ad, blob);
+      else { const url = URL.createObjectURL(blob); dosyaIndir(url, ad); setTimeout(()=> URL.revokeObjectURL(url), 10000); await new Promise(z=> setTimeout(z, 250)); }
     }
-    await sdb('settings').doc('transfer').set({klasorSayac:no}, {merge:true});
-    klasorSayac = no;
+    await sdb('settings').doc('transfer').set({gunSayac:{gun, no:son}}, {merge:true});
+    trGunSayac = {gun, no:son};
     renderTrKlasorBilgi();
-    sdb('transfers').doc(t.id).update({indirildi:true, klasorNo:no, indirildiMs:Date.now()}).catch(()=>{});
-    setTransferDurum('✓ ' + fotolar.length + ' fotoğraf indirildi → ' + (hedef ? hedef.name + '/' : '') + no);
+    const etiket = '(' + ilk + ')' + (son > ilk ? '–(' + son + ')' : '') + ' ' + gun;
+    sdb('transfers').doc(t.id).update({indirildi:true, dosyaAd:etiket, indirildiMs:Date.now()}).catch(()=>{});
+    setTransferDurum('✓ ' + fotolar.length + ' fotoğraf indirildi → ' + (hedef ? hedef.name + '/' : '') + adlar[0] + (adlar.length > 1 ? ' … ' + adlar[adlar.length - 1] : ''));
   }catch(e){
     setTransferDurum('İndirilemedi: ' + e.message, true);
   }finally{
