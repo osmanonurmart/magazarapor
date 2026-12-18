@@ -1548,7 +1548,7 @@ if(!document.documentElement.classList.contains('tel')){
   </div>
   <div id="toolViewerView" style="display:none;">
     <div class="tool-viewer-bar">
-      <button class="btn" onclick="closeToolViewer()">← Araçlara Dön</button>
+      <button class="btn" onclick="aracDon()">← Araçlara Dön</button>
       <span id="toolViewerName" class="tool-viewer-title"></span>
     </div>
     <div id="toolFrameHolder"></div>
@@ -1619,7 +1619,7 @@ if(!document.documentElement.classList.contains('tel')){
 
 // Uygulama sürümü: her güncellemede bir artırılır. Sürüm rozetine tıklayınca
 // sunucudaki sayfanın sürümüyle karşılaştırılır, yenisi varsa sayfa yenilenir.
-const APP_SURUM = 120;
+const APP_SURUM = 122;
 
 // ==================== ARAYÜZ: pencere, onay, bildirim ====================
 // Tarayıcının alert/confirm/prompt pencereleri yerine uygulamaya ait pencereler.
@@ -5946,7 +5946,21 @@ async function startAppAfterLogin(){
 
 // ==================== SEKMELER (Rapor / Araçlar) ====================
 
+// ---- Tarayıcının geri tuşu: sekme ve araç değişimleri geçmişe yazılır, Geri bir önceki sekmeye / araç listesine döner ----
+let aktifTab = 'rapor', tabPop = false;
+try{ history.replaceState(Object.assign({}, history.state || {}, {tab:'rapor'}), ''); }catch(e){}
+window.addEventListener('popstate', e=>{
+  const st = e.state;
+  if(!st || !st.tab) return;
+  tabPop = true;
+  try{
+    if(st.tool){ if(aktifTab !== 'araclar') showTab('araclar'); openTool(st.tool); }
+    else { showTab(st.tab); if(st.tab === 'araclar' && currentToolId) closeToolViewer(); }
+  }finally{ tabPop = false; }
+});
 function showTab(tab){
+  if(!tabPop && tab !== aktifTab){ try{ history.pushState({tab}, ''); }catch(e){} }
+  aktifTab = tab;
   const raporMu = tab === 'rapor';
   document.getElementById('raporPage').style.display = raporMu ? '' : 'none';
   document.getElementById('raporControls').style.display = raporMu ? '' : 'none';
@@ -6675,6 +6689,7 @@ function escapeHtml(s){
 function openTool(id){
   const tool = ARACLAR.find(t => t.id === id);
   if(!tool) return;
+  if(!tabPop && currentToolId !== id){ try{ history.pushState({tab:'araclar', tool:id}, ''); }catch(e){} }
   currentToolId = id;
   document.getElementById('toolsGridView').style.display = 'none';
   document.getElementById('toolViewerView').style.display = '';
@@ -6691,6 +6706,8 @@ function openTool(id){
   holder.appendChild(iframe);
 }
 
+// Araçlara dön düğmesi geçmişle uyumlu: araç geçmişe yazıldıysa tarayıcının geri adımı kullanılır.
+function aracDon(){ if(history.state && history.state.tool) history.back(); else closeToolViewer(); }
 function closeToolViewer(){
   document.getElementById('toolsGridView').style.display = '';
   document.getElementById('toolViewerView').style.display = 'none';
