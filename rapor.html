@@ -1619,7 +1619,7 @@ if(!document.documentElement.classList.contains('tel')){
 
 // Uygulama sürümü: her güncellemede bir artırılır. Sürüm rozetine tıklayınca
 // sunucudaki sayfanın sürümüyle karşılaştırılır, yenisi varsa sayfa yenilenir.
-const APP_SURUM = 104;
+const APP_SURUM = 105;
 
 // ==================== ARAYÜZ: pencere, onay, bildirim ====================
 // Tarayıcının alert/confirm/prompt pencereleri yerine uygulamaya ait pencereler.
@@ -6163,11 +6163,44 @@ const A24_CSS = `.a24-sayfa{position:relative;width:210mm;height:296.5mm;backgro
   .a24-urun span:last-child{text-align:center}
   .a24-imza{position:absolute;bottom:40mm;width:85mm;line-height:1.9;text-align:right}
   .a24-sag{right:25mm}.a24-sol{left:25mm;text-align:left}`;
-function a24Yazdir(){
-  const w = window.open('', '_blank');
-  if(!w){ uiUyari('Yazdırma penceresi açılamadı. Tarayıcıda açılır pencerelere izin verin.', {ikon:'⚠️'}); return; }
-  w.document.write(`<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Hasarlı Ürün Tespit Tutanağı</title><style>@page{size:A4;margin:0}html,body{margin:0}${A24_CSS}</style></head><body>${a24SayfaHtml(a24)}<script>window.onload=function(){window.print()}<\/script></body></html>`);
-  w.document.close();
+// Yazdır yeni pencere açmaz: tutanak sayfanın içine gizli konur, yazdırırken yalnızca o görünür.
+function a24Baski(){
+  let d = document.getElementById('a24Baski');
+  if(!d){ d = document.createElement('div'); d.id = 'a24Baski'; document.body.appendChild(d); }
+  d.innerHTML = `<style>@media screen{#a24Baski{display:none}}@media print{@page{size:A4;margin:0}html,body{margin:0!important;padding:0!important;background:#fff!important;height:auto!important;overflow:visible!important}body>*:not(#a24Baski){display:none!important}#a24Baski{display:block}}${A24_CSS}</style>${a24SayfaHtml(a24)}`;
+  setTimeout(()=> window.print(), 50);
+}
+// Veri sekmesi (kırık listesi) hazır olana kadar bekler; en çok 15 sn.
+async function veriHazirBekle(){
+  if(typeof veriAc === 'function'){ const fr = document.getElementById('veriFrame'); const s = fr && fr.getAttribute('src'); if(!s || s === 'about:blank') fr.setAttribute('src', 'veri.html?v=' + APP_SURUM); }
+  for(let i = 0; i < 75; i++){ const w = veriPencere(); if(w && w.veriYuklendi && typeof w.veriKirikBul === 'function') return w; await new Promise(r=> setTimeout(r, 200)); }
+  return null;
+}
+// Her ürün için: mevcut kırık listesinde varsa, çıkan adetten kaçının mevcut kırık olduğu sorulur ve listeden düşülür.
+async function a24KirikSor(){
+  const U = a24.urunler.filter(u=> String(u.sku || '').trim() && !u.dusuldu);
+  if(!U.length) return true;
+  uiBildirim('Mevcut kırıklar kontrol ediliyor…', '', 0);
+  const w = await veriHazirBekle();
+  if(!w){ uiBildirim('Kırık listesi açılamadı, kontrol edilmeden yazdırılıyor', 'hata', 3500); return true; }
+  uiBildirim('', '', 1);
+  for(const u of U){
+    const m = w.veriKirikBul(u.sku).adet, a = Math.max(1, parseInt(u.adet, 10) || 1);
+    if(!m){ u.dusuldu = true; continue; }
+    const enCok = Math.min(a, m), B = [{metin:'Yeni gelen ürünün kırığı, listeden düşme', deger:0}];
+    for(let i = 1; i <= enCok; i++) B.push({metin: (a === 1 ? 'Mevcut kırık, listeden düş' : i + ' tanesi mevcut kırık, listeden düş'), deger:i});
+    const n = await uiDialog({ikon:'💔', baslik: u.sku + (u.ad ? ' · ' + u.ad : ''), dikey:true,
+      mesaj:'Mevcut kırık listesinde bu üründen ' + m + ' adet var. Bu tutanakla çıkan ' + a + ' adet' + (a > 1 ? 'ten kaçı' : ' bunlardan biri mi, yoksa yeni gelen ürünün kırığı mı') + (a > 1 ? ' mevcut kırık?' : '?'),
+      butonlar:B.concat([{metin:'Vazgeç (yazdırma)', deger:null}]), iptalDeger:null});
+    if(n === null) return false;
+    if(n > 0){ const d = await w.veriKirikDus(u.sku, n, 'A24'); uiBildirim(u.sku + ': ' + d + ' adet mevcut kırıktan düşüldü', 'basari', 2500); }
+    u.dusuldu = true;
+  }
+  return true;
+}
+async function a24Yazdir(){
+  if(!(await a24KirikSor())) return;
+  a24Baski();
 }
 function a24AracCiz(kap){
   if(!a24) a24 = a24Bos();
@@ -6210,7 +6243,7 @@ function a24AracCiz(kap){
   const sor = kap.querySelector('[data-sor]');
   sor.addEventListener('change', ()=> a24SorumluYaz(sor.value.trim()));
   if(a24Sorumlular === null) a24SorumluOku().then(v=>{ if(document.body.contains(sor) && v) sor.value = v; });
-  kap.querySelectorAll('[data-u]').forEach(i=> i.addEventListener('input', ()=>{ a24.urunler[+i.dataset.u][i.dataset.k] = i.value; onIzle(); }));
+  kap.querySelectorAll('[data-u]').forEach(i=> i.addEventListener('input', ()=>{ const u = a24.urunler[+i.dataset.u]; u[i.dataset.k] = i.value; u.dusuldu = false; onIzle(); }));
   kap.querySelectorAll('[data-sil]').forEach(b=> b.addEventListener('click', ()=>{ a24.urunler.splice(+b.dataset.sil, 1); if(!a24.urunler.length) a24.urunler.push({sku:'', ad:'', adet:''}); a24AracCiz(kap); }));
   kap.querySelector('[data-a=ekle]').addEventListener('click', ()=>{ a24.urunler.push({sku:'', ad:'', adet:''}); a24AracCiz(kap); });
   kap.querySelector('[data-a=yap]').addEventListener('click', ()=> a24Yapistir(kap));
