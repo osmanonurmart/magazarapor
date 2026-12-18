@@ -6184,13 +6184,15 @@ function a24KirikPencere(S){
     ov.className = 'ui-ov';
     ov.innerHTML = `<div class="ui-dlg sola" style="max-width:560px;width:calc(100vw - 32px)"><div class="ui-ikon">💔</div><div class="ui-baslik">Mevcut kırık kontrolü</div>
       <div class="ui-mesaj">Bu ürünlerin mevcut kırık listesinde kaydı var. Tutanakla çıkanlardan kaçı mevcut kırık? Yazılan adet listeden düşülür; yeni gelen ürünün kırığıysa 0 yazın.</div>
-      <div style="max-height:52vh;overflow:auto;margin:10px 0">${S.map((x, i)=>`<div style="display:grid;grid-template-columns:1fr 84px;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #eee">
+      <div style="max-height:52vh;overflow:auto;margin:10px 0">${S.map((x, i)=>`<div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #eee">
         <div style="text-align:left"><div style="font-weight:700">${e(x.bas)}</div><div style="font-size:12px;color:#666;line-height:1.45">Barkod: ${e(x.bar || '-')}<br>Ürün kodu: ${e(x.sku)}<br>Mevcut kırık: <b>${x.m}</b> · Tutanakla çıkan: <b>${x.a}</b></div></div>
-        <div><input class="ui-input" type="number" inputmode="numeric" min="0" max="${x.enCok}" value="${x.enCok}" data-i="${i}" aria-label="${e(x.bas)} listeden düşülecek adet" style="margin:0;text-align:center"><div style="font-size:11px;color:#888;text-align:center">0–${x.enCok}</div></div></div>`).join('')}</div>
+        <div><div style="display:flex;align-items:center;gap:4px"><button type="button" class="ui-btn" data-adim="-1" data-j="${i}" aria-label="Azalt" style="flex:none;width:36px;min-width:0;height:40px;padding:0;font-size:20px">−</button><input class="ui-input" type="number" inputmode="numeric" min="0" max="${x.enCok}" value="${x.enCok}" data-i="${i}" aria-label="${e(x.bas)} listeden düşülecek adet" style="margin:0;text-align:center;width:52px;min-width:0;padding:6px 2px;-moz-appearance:textfield"><button type="button" class="ui-btn" data-adim="1" data-j="${i}" aria-label="Artır" style="flex:none;width:36px;min-width:0;height:40px;padding:0;font-size:20px">+</button></div><div style="font-size:11px;color:#888;text-align:center">0–${x.enCok}</div></div></div>`).join('')}</div>
       <div class="ui-btns" style="flex-direction:column"><button type="button" class="ui-btn birincil" data-k="dus">Listeden düş ve yazdır</button><button type="button" class="ui-btn" data-k="sifir">Hiçbirini düşme, yazdır</button><button type="button" class="ui-btn" data-k="vaz">Vazgeç (yazdırma)</button></div></div>`;
     const bitir = v=>{ ov.remove(); res(v); };
     ov.addEventListener('click', ev=>{
       if(ev.target === ov) return bitir(null);
+      const ad = ev.target.closest('[data-adim]');
+      if(ad){ const j = +ad.dataset.j, inp = ov.querySelector(`[data-i="${j}"]`), n = (parseInt(inp.value, 10) || 0) + (+ad.dataset.adim); inp.value = Math.max(0, Math.min(S[j].enCok, n)); inp.style.borderColor = ''; return; }
       const k = ev.target.closest('[data-k]') && ev.target.closest('[data-k]').dataset.k;
       if(k === 'vaz') return bitir(null);
       if(k === 'sifir') return bitir(S.map(()=> 0));
