@@ -79,7 +79,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const norm=s=>String(s).toLocaleLowerCase("tr").normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/ı/g,"i").replace(/\s+/g," ").trim();
 const fmt=t=>new Date(t).toLocaleString("tr-TR",{dateStyle:"medium",timeStyle:"short"});
-const MAP={kod:"ürün kodu",bar:"barkod",rk:"renk kodu",ad:"ürün adı",renk:"renk açıklaması",beden:"beden",env:"envanter",sevk:"onaylanmamış sevkler",grup:"ürün ana grubu",marka:"marka açıklama",sezon:"yıl-sezon açıklama",mkod:"mağaza kodu"};
+const MAP={kod:"ürün kodu",bar:"barkod",rk:"renk kodu",ad:"ürün adı",renk:"renk açıklaması",beden:"beden",env:"envanter",sevk:"onaylanmamış sevkler",grup:"ürün ana grubu",marka:"marka açıklama",sezon:"yıl-sezon açıklama",mkod:"mağaza kodu",ebat:"ebat açıklama"};
 for(const n in MAP)MAP[n]=norm(MAP[n]);
 let onf="hepsi",dgK={},eg=[],det=null,pIstem=false,lkMetin="",sk={bas:0,say:{},son:[]},skv="say",skMsg="",yukMsg="Envanter yükleniyor…",mem={},data=null,counted={},pending=null,msg="",modal=null,q="",fl={},imgDir=null,imgMap=null,imgPerm=false,imgCache=new Map(),big=null,cw={},vs={},vp=null,diag=null,repTxt="",cp={order:[],on:{}},cpop=false,prod=null,hl=null,nf="",prev=null,h1b=true,sf=new Set(),custom=[],forms={},ik={v:"liste",draft:{bar:"",foto:null,ger:"",adet:1}},ikL=[],ikS=null,defter={e:{},a:{}},bn="",kirik={list:[],hist:[]},kv="liste",ksel=new Set(),kmsg="",kf=false,pa=false,pcode="",perr="",rf=new Set(),limv=20,sort=["kod",1],page=0;
 const idb=()=>new Promise((res,rej)=>{try{const r=indexedDB.open("env",1);r.onupgradeneeded=()=>r.result.createObjectStore("kv");r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
@@ -164,7 +164,7 @@ function onTest(id,G){if(id==="yol")return r=>r.sevk>0;if(id==="eksi")return r=>
  const T=TOOLS.find(t=>t.id===id);if(!T)return null;const S=new Set(T.f(G).map(p=>p.kod));return r=>S.has(r.kod)}
 function hazirSatir(){const G=groups();return`<div class="hz" role="group" aria-label="Hazır filtreler">${ONF.map(([id,l,w])=>{const t=id==="hepsi"?null:onTest(id,G),n=t?data.rows.filter(t).length:data.rows.length;return`<button class="${onf===id?"on":""}${w&&n?" w":""}" data-onf="${id}">${l} (${n.toLocaleString("tr-TR")})</button>`}).join("")}</div>`}
 // ---- Kesin doğru işareti: barkoda bağlı, yeni envanter yüklenince silinmez ----
-const EBC=()=>(data&&data.meta.cols||[]).filter(c=>["ebat","boyut"].includes(norm(c.l)));
+const EBC=()=>(data&&data.meta.cols||[]).filter(c=>["ebat aciklama","ebat","boyut"].includes(norm(c.l)));
 const dgOn=b=>!!(b&&dgK[b]&&dgK[b].on);
 function dgSet(b,on){const env=data?data.rows.filter(x=>x.bar===b).reduce((t,x)=>t+x.env,0):0,t=Date.now(),e=dgK[b]||{log:[]};e.on=on;e.t=t;e.env=env;e.log=[{t,on,env},...(e.log||[])].slice(0,50);dgK[b]=e;kvSet("dogru",dgK)}
 // ---- Envanter geçmişi: her yeni dosyada barkod bazında değişen adetler (envgec) ----
@@ -186,7 +186,7 @@ const tw=(c,chk,fr)=>c.reduce((s,x)=>s+W(x[0],x[3]),0)+(chk?44:0)+(imgOn()?44:0)
 const cg=(c,chk,fr)=>`<colgroup>${fr?'<col style="width:34px"><col style="width:34px">':""}${chk?'<col style="width:44px">':""}${imgOn()?'<col style="width:44px">':""}${c.map(x=>`<col data-col="${x[0]}" style="width:${W(x[0],x[3])}px">`).join("")}</colgroup>`;
 const visCols=()=>{let C=(data.meta.cols||VC.map(x=>({k:x[0],l:x[1],n:x[2]==="n",e:!data.rows.some(r=>String(r[x[0]]??"")!=="")}))).filter(c=>norm(c.l)!=="barkod");const bc={k:"bar",l:"Barkod",n:false,e:!data.rows.some(r=>r.bar),w:130},ki=C.findIndex(c=>norm(c.l)==="urun kodu");C=C.slice();C.splice(ki>=0?ki+1:0,0,bc);const kc={k:"kr",l:"Kırık",n:true,e:!kirik.list.length,w:70},ei=C.findIndex(c=>norm(c.l)==="envanter");C.splice(ei>=0?ei+1:C.length,0,kc);const yer=(c,i)=>{if(cp.order.length){const p=cp.order.indexOf(c.l);return p<0?1e6+i:p}const v=varsSira(c.l);return v<0?1e6+i:v};return C.map((c,i)=>[c,i]).sort((a,b)=>yer(a[0],a[1])-yer(b[0],b[1])).map(x=>x[0])};
 // Varsayılan görünen sütunlar (sırasıyla); diğerleri Sütunlar menüsünden açılabilir.
-const VARS_SUT=["barkod","urun kodu","urun adi","beden","ebat","boyut","envanter","onaylanmamis sevkler","onaysiz sevk","renk kodu","renk aciklamasi","renk","kirik"];
+const VARS_SUT=["barkod","urun kodu","urun adi","beden","ebat aciklama","ebat","boyut","envanter","onaylanmamis sevkler","onaysiz sevk","renk kodu","renk aciklamasi","renk","kirik"];
 // Varsayılan sütunlar değişince eski sütun seçimi bir kez sıfırlanır (sürüm 2).
 const CP_SURUM=3;
 const varsSira=l=>VARS_SUT.indexOf(norm(l).replace(/ü/g,"u").replace(/ş/g,"s").replace(/ç/g,"c").replace(/ğ/g,"g").replace(/ö/g,"o"));
@@ -281,6 +281,8 @@ async function okBar(L){let n=0;for(const c of L){const e=c.k&&defter.e[c.k];if(
  data.meta.conf=(data.meta.conf||[]).filter(c=>!L.includes(c));await kvSet("defter",defter);await kvSet("data",data);bn=n+" barkod normal olarak işaretlendi.";kbiC=null}
 const dk=r=>[r.kod,r.rk||"",r.beden||""].join("|").toUpperCase(),da=r=>[r.kod,r.renk||"",r.beden||""].join("|").toUpperCase();
 function mergeBar(n){const D=defter.e,A=defter.a,conf=[];let fill=0,unk=0;
+ // Ebat barkoda göre hatırlanır (aynı kodda farklı ebatlı halılar olabilir); sütunsuz dosyada defterden gelir.
+ const EB=defter.eb=defter.eb||{};for(const r of n.rows)if(r.bar){if(r.ebat)EB[r.bar]=r.ebat;else if(EB[r.bar])r.ebat=EB[r.bar]}
  for(const r of n.rows){const k=r.rk?dk(r):(A[da(r)]||dk(r));let e=D[k];
   if(!e){e=D[k]={kod:r.kod,bar:r.bar||"",ad:r.ad,renk:r.renk,rk:r.rk,beden:r.beden,grup:r.grup,marka:r.marka,sezon:r.sezon};if(r.renk)A[da(r)]=k}
   else{if(e.bar&&r.bar&&e.bar!==r.bar&&!(e.ek||[]).includes(r.bar)){if(!conf.some(c=>c.k===k&&c.yeni===r.bar))conf.push({k,kod:r.kod,rk:r.rk||r.renk,beden:r.beden,eski:e.bar,yeni:r.bar})}
@@ -430,7 +432,7 @@ function render(){
  const tab=B||location.hash==="#veri"?"veri":"araclar";
  let h=B?gomuluUst():`<div class="top">${B?"":`<button data-act="tab" data-t="araclar" class="${tab==="araclar"?"on":""}">Araçlar</button><button data-act="tab" data-t="veri" class="${tab==="veri"?"on":""}">Veri</button>`}<input type="search" id="bs" placeholder="Barkod okut veya ürün kodu yaz, Enter" aria-label="Barkod ara" style="flex:1 1 260px;min-width:0;max-width:420px">${kamBtn("bs")}<span class="sp"></span>`;
  if(data&&!B){const old=Date.now()-data.meta.fileDate>864e5;h+=`<span class="date">${data.meta.rep?"Envanter tarihi: <b>"+data.meta.rep+"</b> · ":""}Dosya: ${fmt(data.meta.fileDate)} · Yüklendi: ${fmt(data.meta.uploadedAt)} · ${data.rows.length} satır</span>`}
- if(!B)h+=`<span class="date">s.33</span><input id="fd" type="file" webkitdirectory hidden><label class="btn dk">Envanter dosyası yükle<input id="f" type="file" accept=".xlsx,.xls,.xlsb,.csv,.txt" hidden></label></div>`;
+ if(!B)h+=`<span class="date">s.34</span><input id="fd" type="file" webkitdirectory hidden><label class="btn dk">Envanter dosyası yükle<input id="f" type="file" accept=".xlsx,.xls,.xlsb,.csv,.txt" hidden></label></div>`;
  if(msg)h+=`<div class="msg"><span>${esc(msg)}</span><span class="sp"></span><button data-act="rep">Hata raporunu kopyala</button></div>${repTxt?`<textarea readonly style="width:100%;height:140px;margin-bottom:16px">${esc(repTxt)}</textarea>`:""}`;
  if(pending)h+=`<div class="msg"><span>${pending.w.map(esc).join(" ")}</span><span class="sp"></span><button data-act="rep">Raporu kopyala</button><button data-act="yes">Yine de yükle</button><button data-act="no">Vazgeç</button></div>${repTxt?`<textarea readonly style="width:100%;height:140px;margin-bottom:16px">${esc(repTxt)}</textarea>`:""}`;
  if(bn)h+=`<div class="msg" style="background:var(--chip);color:var(--fg)"><span>${esc(bn)}</span><span class="sp"></span><button data-act="bnx">Tamam</button></div>`;
@@ -518,13 +520,13 @@ window.veriDurum=()=>data?(data.meta.rep?"Envanter tarihi "+data.meta.rep+" · "
 window.veriAracAc=id=>{const T=allTools().find(x=>x.id===id);if(!T)return;if(!data&&!T.kr&&!T.ik){modal=null;render();return}modal=id;kv="liste";kmsg="";ksel.clear();ik.v="liste";ik.note="";disAc=true;render();if(id==="kirik"){const i=$("#kib");if(i)i.focus()}};
 window.veriYeniArac=()=>{pa=true;perr="";disAc=true;render()};
 window.veriAracSil=async id=>{custom=custom.filter(c=>c.id!==id);await kvSet("custom",custom);render()};
-async function commit(n){kbiC=null;n.rows=n.rows.filter(r=>String(r.kod).trim()!=="");const mb=mergeBar(n);n.meta.conf=mb.conf.slice(0,500);await kvSet("defter",defter);if(data)egEkle(data,n);bn="Barkod eşleştirme: "+mb.fill+" satırın barkodu defterden tamamlandı, "+mb.unk+" satırın barkodu bilinmiyor"+(mb.conf.length?", "+mb.conf.length+" farklı barkod var (Araçlar > Barkod çelişkileri, normalse işaretleyebilirsin)":"")+". Defterde "+Object.keys(defter.e).length+" kayıt var.";if(data&&n.meta.fileDate>data.meta.fileDate){prev={meta:{fileDate:data.meta.fileDate,rep:data.meta.rep},rows:data.rows.map(r=>({kod:r.kod,ad:r.ad,renk:r.renk,beden:r.beden,env:r.env}))};await kvSet("prev",prev)}data=n;pending=null;msg="";await kvSet("data",n);render()}
+async function commit(n){kbiC=null;n.rows=n.rows.filter(r=>String(r.kod).trim()!=="");const mb=mergeBar(n);if(n.meta.cols&&!n.meta.cols.some(c=>norm(c.l)===MAP.ebat)&&n.rows.some(r=>r.ebat))n.meta.cols.push({k:"ebat",l:"Ebat Açıklama",n:false,e:false,w:120});n.meta.conf=mb.conf.slice(0,500);await kvSet("defter",defter);if(data)egEkle(data,n);bn="Barkod eşleştirme: "+mb.fill+" satırın barkodu defterden tamamlandı, "+mb.unk+" satırın barkodu bilinmiyor"+(mb.conf.length?", "+mb.conf.length+" farklı barkod var (Araçlar > Barkod çelişkileri, normalse işaretleyebilirsin)":"")+". Defterde "+Object.keys(defter.e).length+" kayıt var.";if(data&&n.meta.fileDate>data.meta.fileDate){prev={meta:{fileDate:data.meta.fileDate,rep:data.meta.rep},rows:data.rows.map(r=>({kod:r.kod,ad:r.ad,renk:r.renk,beden:r.beden,env:r.env}))};await kvSet("prev",prev)}data=n;pending=null;msg="";await kvSet("data",n);render()}
 const SKU=/^[0-9][A-Z]{2,}[A-Z0-9]{2,}$/i,KOD_ADLARI=["ürün kodu","sku","stok kodu","ürün no","ürün kod"].map(norm),EA=["envanter","stok","stok adedi","stok miktarı","adet","miktar","mevcut stok"].map(norm);
 function findTbl(A){for(let i=0;i<Math.min(50,A.length);i++){const N=A[i].map(norm),ki=N.findIndex(c=>KOD_ADLARI.includes(c)),e1=N.indexOf("envanter"),ei=e1>=0?e1:N.findIndex(c=>EA.includes(c));if(ki>=0&&ei>=0)return{hi:i,ki,ei,how:"başlık"}}
  const W=Math.max(0,...A.slice(0,300).map(r=>r.length));let best=-1,bc=0;for(let c=0;c<W;c++){let n=0,t=0;for(const r of A.slice(0,400)){const v=String(r[c]??"").trim();if(v){t++;if(SKU.test(v))n++}}if(n>=3&&n>=t*0.5&&n>bc){bc=n;best=c}}
  if(best<0)return null;const fr=A.findIndex(r=>SKU.test(String(r[best]??"").trim()));let hi=fr-1;while(hi>=0&&A[hi].filter(x=>String(x).trim()!=="").length<3)hi--;
  const N=hi>=0?A[hi].map(norm):[],e1=N.indexOf("envanter"),ei=e1>=0?e1:N.findIndex(c=>EA.includes(c));if(ei<0)return null;return{hi,ki:best,ei,how:"içerik"}}
-async function copyDiag(){const t=JSON.stringify({...(diag||{}),ekran:msg,bulut_kayit:bLog,bulut_bagli:!!B,surum:"s.33"},null,1);let ok=false;
+async function copyDiag(){const t=JSON.stringify({...(diag||{}),ekran:msg,bulut_kayit:bLog,bulut_bagli:!!B,surum:"s.34"},null,1);let ok=false;
  try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
  if(!ok){try{const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();ok=document.execCommand("copy");a.remove()}catch(e){}}
  if(!ok){repTxt=t;render()}return ok}
@@ -534,7 +536,7 @@ async function dosyaOku(f){const ab=await f.arrayBuffer();if(!/\.(csv|txt)$/i.te
  let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(ab)}catch(e){t=new TextDecoder("windows-1254").decode(ab)}t=t.replace(/^\uFEFF/,"");
  const ilk=t.split("\n").slice(0,20).join("\n"),say=c=>ilk.split(c).length-1,ayr=[["\t",say("\t")],[";",say(";")],[",",say(",")],["|",say("|")]].sort((a,b)=>b[1]-a[1])[0][0];
  return XLSX.read(t,{type:"string",FS:ayr,raw:true})}
-async function onFile0(f){diag={v:"s.33",file:{name:f.name,size:f.size,mod:fmt(f.lastModified)},xlsx:typeof XLSX};repTxt="";
+async function onFile0(f){diag={v:"s.34",file:{name:f.name,size:f.size,mod:fmt(f.lastModified)},xlsx:typeof XLSX};repTxt="";
  try{await xlsxYukle();
   const wb=await dosyaOku(f);let raw=[],seen="",rep="";diag.sheets=wb.SheetNames;
   for(const sn of wb.SheetNames){const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:""});diag.firstRows=diag.firstRows||A.slice(0,8).map(r=>r.map(String).filter(Boolean).join(" | ").slice(0,300));seen+=sn+" ["+(A[0]||[]).filter(String).slice(0,8).join(" | ")+"] ";
@@ -545,7 +547,7 @@ async function onFile0(f){diag={v:"s.33",file:{name:f.name,size:f.size,mod:fmt(f
   const keys=Object.keys(raw[0]),k={};for(const n in MAP)k[n]=keys.find(x=>norm(x)===MAP[n]);diag.map=Object.fromEntries(Object.entries(k).map(([a,b])=>[a,b||null]));diag.nRows=raw.length;
   const miss=["kod","env"].filter(x=>!k[x]);if(miss.length)throw new Error("Sütun bulunamadı: "+miss.map(x=>MAP[x]).join(", "));
   const num=v=>Number(String(v).replace(",","."))||0;
-  const ck=Object.keys(raw[0]).filter(h=>!["photo_data","productphotopath","fotograf uri"].includes(norm(h)));const cols=ck.map((h,i)=>({k:"c"+i,l:h,n:raw.some(r=>typeof r[h]==="number")&&raw.every(r=>r[h]===""||typeof r[h]==="number"),e:raw.every(r=>r[h]===""),w:Math.min(320,Math.max(70,Math.max(h.length,...raw.slice(0,200).map(r=>String(r[h]).length))*8+36))}));const rows=raw.map(r=>({kod:String(r[k.kod]),bar:k.bar?String(r[k.bar]).trim():"",rk:k.rk?String(r[k.rk]).trim():"",ad:r[k.ad]??"",renk:r[k.renk]??"",beden:r[k.beden]??"",env:num(r[k.env]),sevk:k.sevk?num(r[k.sevk]):0,grup:r[k.grup]??"",marka:r[k.marka]??"",sezon:r[k.sezon]??"",...Object.fromEntries(ck.map((h,i)=>["c"+i,r[h]??""]))}));
+  const ck=Object.keys(raw[0]).filter(h=>!["photo_data","productphotopath","fotograf uri"].includes(norm(h)));const cols=ck.map((h,i)=>({k:"c"+i,l:h,n:raw.some(r=>typeof r[h]==="number")&&raw.every(r=>r[h]===""||typeof r[h]==="number"),e:raw.every(r=>r[h]===""),w:Math.min(320,Math.max(70,Math.max(h.length,...raw.slice(0,200).map(r=>String(r[h]).length))*8+36))}));const rows=raw.map(r=>({kod:String(r[k.kod]),bar:k.bar?String(r[k.bar]).trim():"",rk:k.rk?String(r[k.rk]).trim():"",ad:r[k.ad]??"",renk:r[k.renk]??"",beden:r[k.beden]??"",env:num(r[k.env]),sevk:k.sevk?num(r[k.sevk]):0,grup:r[k.grup]??"",marka:r[k.marka]??"",sezon:r[k.sezon]??"",ebat:k.ebat?String(r[k.ebat]??"").trim():"",...Object.fromEntries(ck.map((h,i)=>["c"+i,r[h]??""]))}));
   const cnt={};raw.forEach(r=>{const v=k.mkod?String(r[k.mkod]).trim().toUpperCase():"";if(v)cnt[v]=(cnt[v]||0)+1});const st=Object.keys(cnt).join(",");
   const n={rows,meta:{name:f.name,fileDate:f.lastModified,uploadedAt:Date.now(),store:st,rep,cols}},w=[];
   if(data&&n.meta.fileDate<data.meta.fileDate)w.push("Bu dosya yüklü olandan daha eski ("+fmt(n.meta.fileDate)+").");
@@ -616,11 +618,11 @@ document.addEventListener("pointermove",e=>{if(!dg)return;if(!dg.on&&Math.abs(e.
 document.addEventListener("pointerup",()=>{if(!dg)return;const d=dg;dg=null;document.body.style.cursor="";document.querySelectorAll("th.dt").forEach(x=>x.classList.remove("dt","dl","dr"));if(d.on){dgDone=true;setTimeout(()=>dgDone=false,80);if(d.t)moveCol(d.k,d.t,d.after)}});
 window.addEventListener("hashchange",render);
 // Demo verisi: 3 ürün, renk ve beden varyantları, eksi stok, yoldaki ve kırık örnekleri.
-function demoVeri(){const H=["Ürün Kodu","Barkod","Renk Kodu","Ürün Adı","Renk Açıklaması","Beden","Envanter","Onaylanmamış Sevkler","Ürün Ana Grubu","Marka Açıklama","Yıl-Sezon Açıklama","Ebat","Boyut"];
+function demoVeri(){const H=["Ürün Kodu","Barkod","Renk Kodu","Ürün Adı","Renk Açıklaması","Beden","Envanter","Onaylanmamış Sevkler","Ürün Ana Grubu","Marka Açıklama","Yıl-Sezon Açıklama","Ebat Açıklama"];
  const U=[["1KHAVL0212","Pamuklu Banyo Havlusu","BANYO",[["124","Gri"],["101","Beyaz"]],["50x90","70x140"]],["1KFINC0394","Loris Fincan","MUTFAK",[["101","Beyaz"],["306","Lacivert"]],["."]],["1KNEVR0077","Kareli Nevresim Takımı","YATAK ODASI",[["124","Gri"],["512","Bej"]],["Tek Kişilik","Çift Kişilik"]]];
  const E=[4,-1,2,6,3,-2,0,5,1,3,2,0],S=[0,2,1,0,4,0,0,0,3,0,0,2];let i=0;const rows=[];
- for(const[ana,ad,grup,R,Bd]of U)for(const[rk,renk]of R)for(const bd of Bd){const kod=ana+rk,bar="86821161"+String(10000+i*137).slice(-5),env=E[i%E.length],sevk=S[i%S.length];i++;const v=[kod,bar,rk,ad,renk,bd,env,sevk,grup,"English Home","2026 Kış","",""];rows.push({kod,bar,rk,ad,renk,beden:bd,env,sevk,grup,marka:"English Home",sezon:"2026 Kış",...Object.fromEntries(v.map((x,j)=>["c"+j,x]))})}
- [["1KHALI0050124","8682116120015","124","Gri","120x180","Orta",2,0],["1KHALI0050124","8682116120022","124","Gri","160x230","Büyük",-1,1],["1KHALI0050512","8682116120039","512","Bej","200x290","Büyük",1,0]].forEach(([kod,bar,rk,renk,eb,bo,env,sevk])=>{const v=[kod,bar,rk,"Kilim Desenli Halı",renk,".",env,sevk,"EV TEKSTİLİ","English Home","2026 Kış",eb,bo];rows.push({kod,bar,rk,ad:"Kilim Desenli Halı",renk,beden:".",env,sevk,grup:"EV TEKSTİLİ",marka:"English Home",sezon:"2026 Kış",...Object.fromEntries(v.map((x,j)=>["c"+j,x]))})});
+ for(const[ana,ad,grup,R,Bd]of U)for(const[rk,renk]of R)for(const bd of Bd){const kod=ana+rk,bar="86821161"+String(10000+i*137).slice(-5),env=E[i%E.length],sevk=S[i%S.length];i++;const v=[kod,bar,rk,ad,renk,bd,env,sevk,grup,"English Home","2026 Kış",""];rows.push({kod,bar,rk,ad,renk,beden:bd,env,sevk,grup,marka:"English Home",sezon:"2026 Kış",...Object.fromEntries(v.map((x,j)=>["c"+j,x]))})}
+ [["1KHALI0050124","8682116120015","124","Gri","120x180",2,0],["1KHALI0050124","8682116120022","124","Gri","160x230",-1,1],["1KHALI0050512","8682116120039","512","Bej","200x290",1,0]].forEach(([kod,bar,rk,renk,eb,env,sevk])=>{const v=[kod,bar,rk,"Kilim Desenli Halı",renk,".",env,sevk,"EV TEKSTİLİ","English Home","2026 Kış",eb];rows.push({kod,bar,rk,ad:"Kilim Desenli Halı",renk,beden:".",env,sevk,grup:"EV TEKSTİLİ",marka:"English Home",sezon:"2026 Kış",ebat:eb,...Object.fromEntries(v.map((x,j)=>["c"+j,x]))})});
  kirik={list:[{id:"kd1",bar:rows[0].bar,adet:1,tarih:Date.now()},{id:"kd2",bar:rows[5].bar,adet:2,tarih:Date.now()}],hist:[]};
  return{rows,meta:{name:"demo.xlsx",fileDate:Date.now(),uploadedAt:Date.now(),rep:"DEMO",cols:H.map((h,j)=>({k:"c"+j,l:h,n:j===6||j===7,e:false,w:j===3?220:j===1?130:110}))}}}
 // Demo: örnek doğru işaretleri ve son üç envanterin değişimleri
