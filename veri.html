@@ -463,7 +463,7 @@ function render(){
  const tab=B||location.hash==="#veri"?"veri":"araclar";
  let h=B?gomuluUst():`<div class="top">${B?"":`<button data-act="tab" data-t="araclar" class="${tab==="araclar"?"on":""}">Araçlar</button><button data-act="tab" data-t="veri" class="${tab==="veri"?"on":""}">Veri</button>`}<input type="search" id="bs" placeholder="Barkod okut veya ürün kodu yaz, Enter" aria-label="Barkod ara" style="flex:1 1 260px;min-width:0;max-width:420px">${kamBtn("bs")}<span class="sp"></span>`;
  if(data&&!B){const old=Date.now()-data.meta.fileDate>864e5;h+=`<span class="date">${data.meta.rep?"Envanter tarihi: <b>"+data.meta.rep+"</b> · ":""}Dosya: ${fmt(data.meta.fileDate)} · Yüklendi: ${fmt(data.meta.uploadedAt)} · ${data.rows.length} satır</span>`}
- if(!B)h+=`<span class="date">s.42</span><input id="fd" type="file" webkitdirectory hidden><label class="btn dk">Envanter dosyası yükle<input id="f" type="file" accept=".xlsx,.xls,.xlsb,.csv,.txt" hidden></label></div>`;
+ if(!B)h+=`<span class="date">s.44</span><input id="fd" type="file" webkitdirectory hidden><label class="btn dk">Envanter dosyası yükle<input id="f" type="file" accept=".xlsx,.xls,.xlsb,.csv,.txt" hidden></label></div>`;
  if(msg)h+=`<div class="msg"><span>${esc(msg)}</span><span class="sp"></span><button data-act="rep">Hata raporunu kopyala</button></div>${repTxt?`<textarea readonly style="width:100%;height:140px;margin-bottom:16px">${esc(repTxt)}</textarea>`:""}`;
  if(pending)h+=`<div class="msg"><span>${pending.w.map(esc).join(" ")}</span><span class="sp"></span><button data-act="rep">Raporu kopyala</button><button data-act="yes">Yine de yükle</button><button data-act="no">Vazgeç</button></div>${repTxt?`<textarea readonly style="width:100%;height:140px;margin-bottom:16px">${esc(repTxt)}</textarea>`:""}`;
  if(bn)h+=`<div class="msg" style="background:var(--chip);color:var(--fg)"><span>${esc(bn)}</span><span class="sp"></span><button data-act="bnx">Tamam</button></div>`;
@@ -508,19 +508,18 @@ let vkS=null,vkCalis=false,vkSon="",vkSonT=0;
 // Veri sayfasının sekmeleri: Envanter tablosu ve Liste kontrol. Gömülü açılışta arama kutusunun üstünde durur.
 // ---- Barkod sayım ----
 // Barkodlar alt alta okutulur (el okuyucusu her okumada Enter basar) ya da yapıştırılır. Tekrar edenler sayılır,
-// envanterle karşılaştırılır. Okutulan ürünlerin stoğu olup hiç okutulmayan barkodları da "Okutulmadı" diye eklenir.
+// envanterle karşılaştırılır. Yalnızca okutulan barkodlar listelenir. Yeşil / kırmızı işaret satırdan elle verilir.
 function bsSonuc(){const say=new Map(),sira=[];for(const p of String(bsMetin||"").split(/[\s,;]+/)){const b=p.trim();if(!b)continue;if(!say.has(b))sira.push(b);say.set(b,(say.get(b)||0)+1)}
  if(!data)return{L:[],okuma:0};const S=new Map();for(const x of data.rows)if(x.bar)S.set(x.bar,(S.get(x.bar)||0)+x.env);
  const L=[],kod=new Set();for(const b of sira){const r=rb(b),env=S.has(b)?S.get(b):null,n=say.get(b);if(r)kod.add(r.kod);L.push({b,r,say:n,env,fark:env===null?null:n-env,durum:env===null?"Envanterde yok":n===env?"Doğru":n<env?"Eksik":"Fazla"})}
- const gor=new Set(sira);for(const x of data.rows)if(x.bar&&kod.has(x.kod)&&!gor.has(x.bar)&&(S.get(x.bar)||0)>0){gor.add(x.bar);const env=S.get(x.bar);L.push({b:x.bar,r:x,say:0,env,fark:-env,durum:"Okutulmadı"})}
  return{L,okuma:[...say.values()].reduce((t,x)=>t+x,0)}}
-function bsView(){kSet();const{L,okuma}=bsSonuc(),n=k=>L.filter(x=>x.durum===k).length,dg_=L.filter(x=>x.durum==="Doğru"&&x.r&&!dgOn(x.b)).length;
+function bsView(){kSet();const{L,okuma}=bsSonuc(),n=k=>L.filter(x=>x.durum===k).length;
  const TC=[["_d","Durum","",125],["_s","Sayılan","n",70],["_e","Envanter","n",76],["_f","Fark","n",60]].concat(tcols().filter(c=>norm(c[1])!=="envanter")),Wt=TC.reduce((t,x)=>t+W(x[0],x[3]),0)+84;
  const sinif={"Doğru":"bs-ok","Eksik":"bs-ek","Fazla":"bs-fz","Okutulmadı":"bs-ek","Envanterde yok":"bs-yok"};
  const hc=(c,x)=>{if(c[0]==="_d")return`<td><span class="bs-dr ${sinif[x.durum]}">${esc(x.durum)}</span></td>`;if(c[0]==="_s")return`<td class="n"><b>${x.say}</b></td>`;if(c[0]==="_e")return`<td class="n${x.env<0?" neg":""}">${x.env===null?"":x.env}</td>`;if(c[0]==="_f")return`<td class="n"><b class="${x.fark<0?"neg":""}"${x.fark>0?' style="color:#b26a00"':""}>${x.fark===null?"":(x.fark>0?"+":"")+x.fark}</b></td>`;const v=x.r?x.r[c[0]]:(c[0]==="bar"?x.b:"");return`<td class="${c[2]||""}">${esc(v)}</td>`};
- return`<div class="lk-sayfa"><div class="top"><span class="ttl">Barkod sayım</span>${okuma?`<span class="chip">${okuma} okuma · ${L.filter(x=>x.say>0).length} barkod</span><span class="chip" style="background:rgba(46,125,50,.14);color:#2e7d32">${n("Doğru")} doğru</span>${n("Eksik")+n("Okutulmadı")?`<span class="chip w">${n("Eksik")+n("Okutulmadı")} eksik</span>`:""}${n("Fazla")?`<span class="chip" style="background:#fdf0dc;color:#b26a00">${n("Fazla")} fazla</span>`:""}${n("Envanterde yok")?`<span class="chip w">${n("Envanterde yok")} envanterde yok</span>`:""}`:""}</div>
+ return`<div class="lk-sayfa"><div class="top"><span class="ttl">Barkod sayım</span>${okuma?`<span class="chip">${okuma} okuma · ${L.filter(x=>x.say>0).length} barkod</span><span class="chip" style="background:rgba(46,125,50,.14);color:#2e7d32">${n("Doğru")} doğru</span>${n("Eksik")?`<span class="chip w">${n("Eksik")} eksik</span>`:""}${n("Fazla")?`<span class="chip" style="background:#fdf0dc;color:#b26a00">${n("Fazla")} fazla</span>`:""}${n("Envanterde yok")?`<span class="chip w">${n("Envanterde yok")} envanterde yok</span>`:""}`:""}</div>
  <textarea id="bst" aria-label="Okutulan barkodlar" placeholder="Barkodları alt alta okut (okuyucu her okumada alt satıra geçer) ya da yapıştır. Aynı barkodu her okutuş 1 adet sayılır." style="width:100%;height:140px;font:13px monospace;background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:8px;padding:8px;box-sizing:border-box">${esc(bsMetin)}</textarea>
- <div class="top" style="margin-top:8px"><button class="dk" data-act="bsyes"${dg_?"":" disabled"}>✓ Doğruları yeşil işaretle (${dg_})</button><button data-act="bstem">Temizle</button><button data-act="cols">Sütunlar</button>${L.length?'<button data-act="bsxls">Excel indir</button>':""}<span class="sp"></span><span class="date">Sayılan = okutma sayısı · Fark = sayılan − envanter</span></div>
+ <div class="top" style="margin-top:8px"><button data-act="bstem">Temizle</button><button data-act="cols">Sütunlar</button>${L.length?'<button data-act="bsxls">Excel indir</button>':""}<span class="sp"></span><span class="date">Sayılan = okutma sayısı · Fark = sayılan − envanter · İşaretle: soldaki kutuya dokun, beyaz → yeşil ✓ → kırmızı ✗</span></div>
  ${L.length?`<div class="box v lk-t"><table style="table-layout:fixed;min-width:0;width:${Wt}px"><colgroup><col style="width:50px"><col style="width:34px">${TC.map(x=>`<col style="width:${W(x[0],x[3])}px">`).join("")}</colgroup><tr><th class="dgh">✓</th><th class="dgh">i</th>${TC.map(x=>`<th class="${x[2]||""}">${esc(x[1])}</th>`).join("")}</tr>${L.map(x=>`<tr${x.r?` data-pk="${esc(x.r.kod)}"`:""} class="${sinif[x.durum]}"><td class="dgt ${dgCls(x.b)}">${x.r?`${dgBtn(x.b)}`:""}</td><td class="dgt">${x.r?`<button class="dti" data-dt="${esc(x.b)}" data-dk="${esc(x.r.kod)}" aria-label="Ayrıntılar">i</button>`:""}</td>${TC.map(c=>hc(c,x)).join("")}</tr>`).join("")}</table></div>`:'<div class="empty">Barkodları okutmaya başla; liste burada anında oluşur.</div>'}</div>`}
 async function bsXls(){try{await xlsxYukle()}catch(e){alert(e.message);return}const{L}=bsSonuc(),TC=tcols().filter(c=>norm(c[1])!=="envanter"),ws=XLSX.utils.aoa_to_sheet([["Durum","Sayılan","Envanter","Fark",...TC.map(c=>c[1])],...L.map(x=>[x.durum,x.say,x.env===null?"":x.env,x.fark===null?"":x.fark,...TC.map(c=>x.r?x.r[c[0]]:(c[0]==="bar"?x.b:""))])]),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Barkod sayım");XLSX.writeFile(wb,"barkod-sayim-"+new Date().toISOString().slice(0,10)+".xlsx")}
 function vtabCiz(){const h=`<div class="vtab" role="tablist"><button role="tab" class="${vtab==="env"?"on":""}" data-vt="env">Envanter</button><button role="tab" class="${vtab==="lk"?"on":""}" data-vt="lk">Liste kontrol</button><button role="tab" class="${vtab==="bs"?"on":""}" data-vt="bs">Barkod sayım</button><button role="tab" class="${vtab==="kirik"?"on":""}" data-vt="kirik">Kırık (${kirik.list.reduce((t,x)=>t+x.adet,0)})</button></div>`,el=document.getElementById("vtabBar");if(el){el.innerHTML=h;return""}return h}
@@ -589,7 +588,7 @@ function findTbl(A){for(let i=0;i<Math.min(50,A.length);i++){const N=A[i].map(no
  const W=Math.max(0,...A.slice(0,300).map(r=>r.length));let best=-1,bc=0;for(let c=0;c<W;c++){let n=0,t=0;for(const r of A.slice(0,400)){const v=String(r[c]??"").trim();if(v){t++;if(SKU.test(v))n++}}if(n>=3&&n>=t*0.5&&n>bc){bc=n;best=c}}
  if(best<0)return null;const fr=A.findIndex(r=>SKU.test(String(r[best]??"").trim()));let hi=fr-1;while(hi>=0&&A[hi].filter(x=>String(x).trim()!=="").length<3)hi--;
  const N=hi>=0?A[hi].map(norm):[],e1=N.indexOf("envanter"),ei=e1>=0?e1:N.findIndex(c=>EA.includes(c));if(ei<0)return null;return{hi,ki:best,ei,how:"içerik"}}
-async function copyDiag(){const t=JSON.stringify({...(diag||{}),ekran:msg,bulut_kayit:bLog,bulut_bagli:!!B,surum:"s.42"},null,1);let ok=false;
+async function copyDiag(){const t=JSON.stringify({...(diag||{}),ekran:msg,bulut_kayit:bLog,bulut_bagli:!!B,surum:"s.44"},null,1);let ok=false;
  try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
  if(!ok){try{const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();ok=document.execCommand("copy");a.remove()}catch(e){}}
  if(!ok){repTxt=t;render()}return ok}
@@ -599,7 +598,7 @@ async function dosyaOku(f){const ab=await f.arrayBuffer();if(!/\.(csv|txt)$/i.te
  let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(ab)}catch(e){t=new TextDecoder("windows-1254").decode(ab)}t=t.replace(/^\uFEFF/,"");
  const ilk=t.split("\n").slice(0,20).join("\n"),say=c=>ilk.split(c).length-1,ayr=[["\t",say("\t")],[";",say(";")],[",",say(",")],["|",say("|")]].sort((a,b)=>b[1]-a[1])[0][0];
  return XLSX.read(t,{type:"string",FS:ayr,raw:true})}
-async function onFile0(f){diag={v:"s.42",file:{name:f.name,size:f.size,mod:fmt(f.lastModified)},xlsx:typeof XLSX};repTxt="";
+async function onFile0(f){diag={v:"s.44",file:{name:f.name,size:f.size,mod:fmt(f.lastModified)},xlsx:typeof XLSX};repTxt="";
  try{await xlsxYukle();
   const wb=await dosyaOku(f);let raw=[],seen="",rep="";diag.sheets=wb.SheetNames;
   for(const sn of wb.SheetNames){const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:""});diag.firstRows=diag.firstRows||A.slice(0,8).map(r=>r.map(String).filter(Boolean).join(" | ").slice(0,300));seen+=sn+" ["+(A[0]||[]).filter(String).slice(0,8).join(" | ")+"] ";
@@ -627,7 +626,6 @@ document.addEventListener("click",async e=>{
  if(a==="dtx"){det=null;render();return}
  if(a==="bstem"){if(!bsMetin||confirm("Okutulan barkodlar silinsin mi?")){bsMetin="";kvSet("bsay","");render();const t=$("#bst");if(t)t.focus()}return}
  if(a==="bsxls"){bsXls();return}
- if(a==="bsyes"){const{L}=bsSonuc(),t=Date.now();let n=0;for(const x of L)if(x.durum==="Doğru"&&x.r&&!dgOn(x.b)){const e=dgK[x.b]||{log:[]};e.dur="d";e.on=true;e.t=t;e.env=x.env;e.log=[{t,dur:"d",on:true,env:x.env,not:"Barkod sayım"},...(e.log||[])].slice(0,50);dgK[x.b]=e;n++}kvSet("dogru",dgK);render();return}
  if(a==="dahafazla"){gsay+=300;render();return}
  if(a==="hepsinigoster"){gsay=1e9;render();return}
  if(a==="tab"){location.hash=b.dataset.t==="veri"?"#veri":"#araclar";return}
