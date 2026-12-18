@@ -6185,15 +6185,29 @@ async function a24KirikSor(){
   if(!w){ uiBildirim('Kırık listesi açılamadı, kontrol edilmeden yazdırılıyor', 'hata', 3500); return true; }
   uiBildirim('', '', 1);
   for(const u of U){
-    const m = w.veriKirikBul(u.sku).adet, a = Math.max(1, parseInt(u.adet, 10) || 1);
+    const K = w.veriKirikBul(u.sku), m = K.adet, a = Math.max(1, parseInt(u.adet, 10) || 1);
     if(!m){ u.dusuldu = true; continue; }
-    const enCok = Math.min(a, m), B = [{metin:'Yeni gelen ürünün kırığı, listeden düşme', deger:0}];
-    for(let i = 1; i <= enCok; i++) B.push({metin: (a === 1 ? 'Mevcut kırık, listeden düş' : i + ' tanesi mevcut kırık, listeden düş'), deger:i});
-    const n = await uiDialog({ikon:'💔', baslik: u.sku + (u.ad ? ' · ' + u.ad : ''), dikey:true,
-      mesaj:'Mevcut kırık listesinde bu üründen ' + m + ' adet var. Bu tutanakla çıkan ' + a + ' adet' + (a > 1 ? 'ten kaçı' : ' bunlardan biri mi, yoksa yeni gelen ürünün kırığı mı') + (a > 1 ? ' mevcut kırık?' : '?'),
-      butonlar:B.concat([{metin:'Vazgeç (yazdırma)', deger:null}]), iptalDeger:null});
+    const ad = (K.ad || u.ad || '') + (K.renk ? ' · ' + K.renk : ''), enCok = Math.min(a, m);
+    const bas = (ad || u.sku), alt = 'Ürün kodu: ' + u.sku + '\nBu üründen mevcut kırık: ' + m + ' adet\nTutanakla çıkan: ' + a + ' adet\n\n';
+    let n;
+    if(a === 1){
+      n = await uiDialog({ikon:'💔', baslik:bas, dikey:true,
+        mesaj: alt + 'Mevcut kırıktan 1 adet listeden düşülsün mü?',
+        butonlar:[{metin:'Evet, mevcut kırıktan düş', deger:1, tip:'birincil'}, {metin:'Hayır, yeni gelen ürünün kırığı', deger:0}, {metin:'Vazgeç (yazdırma)', deger:null}], iptalDeger:null});
+    }else{
+      for(;;){
+        const v = await uiDialog({ikon:'💔', baslik:bas, dikey:true,
+          mesaj: alt + 'Kaç adet mevcut kırık listesinden düşülsün? (0–' + enCok + ')',
+          input:{tip:'number', deger:enCok},
+          butonlar:[{metin:'Listeden düş', deger:'__input', tip:'birincil'}, {metin:'Hiçbiri, hepsi yeni gelen', deger:'0'}, {metin:'Vazgeç (yazdırma)', deger:null}], iptalDeger:null});
+        if(v === null){ n = null; break; }
+        const x = parseInt(v, 10);
+        if(!isNaN(x) && x >= 0 && x <= enCok){ n = x; break; }
+        await uiUyari('0 ile ' + enCok + ' arasında bir sayı yazın.', {ikon:'⚠️'});
+      }
+    }
     if(n === null) return false;
-    if(n > 0){ const d = await w.veriKirikDus(u.sku, n, 'A24'); uiBildirim(u.sku + ': ' + d + ' adet mevcut kırıktan düşüldü', 'basari', 2500); }
+    if(n > 0){ const d = await w.veriKirikDus(u.sku, n, 'A24'); uiBildirim(bas + ': ' + d + ' adet mevcut kırıktan düşüldü', 'basari', 2500); }
     u.dusuldu = true;
   }
   return true;

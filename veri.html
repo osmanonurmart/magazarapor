@@ -520,7 +520,7 @@ window.veriDurum=()=>data?(data.meta.rep?"Envanter tarihi "+data.meta.rep+" · "
 window.veriAracAc=id=>{const T=allTools().find(x=>x.id===id);if(!T)return;if(!data&&!T.kr&&!T.ik){modal=null;render();return}modal=id;kv="liste";kmsg="";ksel.clear();ik.v="liste";ik.note="";disAc=true;render();if(id==="kirik"){const i=$("#kib");if(i)i.focus()}};
 // A24 (Mağaza Raporu) kırık çıkışı: ürün koduna (SKU) göre mevcut kırık sorulur ve istenen adet listeden düşülür.
 const krEsle=sku=>{const K=String(sku||"").trim().toUpperCase(),I=kbi();if(!K)return[];return kirik.list.filter(x=>{if(x.bar===K)return true;const v=I.get(x.bar),k=v?String(v.kod).toUpperCase():"";return k&&(k===K||(K.length>=8&&k.startsWith(K)))})};
-window.veriKirikBul=sku=>{const L=krEsle(sku);return{adet:L.reduce((t,x)=>t+x.adet,0),satir:L.map(x=>({bar:x.bar,adet:x.adet}))}};
+window.veriKirikBul=sku=>{const L=krEsle(sku),x=L.length&&data?data.rows.find(r=>r.bar===L[0].bar):null;return{adet:L.reduce((t,x)=>t+x.adet,0),ad:x?x.ad:"",renk:x&&x.renk&&x.renk!=="Standart"?x.renk:"",satir:L.map(x=>({bar:x.bar,adet:x.adet}))}};
 window.veriKirikDus=async(sku,n,not)=>{let k=Math.max(0,n|0),d=0;const L=krEsle(sku).reverse(),t=Date.now(),I=kbi();for(const x of L){if(k<=0)break;const a=Math.min(k,x.adet);x.adet-=a;k-=a;d+=a;const v=I.get(x.bar);kirik.hist.unshift({id:"h"+t+d,bar:x.bar,kod:v?v.kod:"",adet:a,cikis:t,not:not||""})}kirik.list=kirik.list.filter(x=>x.adet>0);await kSave();render();return d};
 window.veriYeniArac=()=>{pa=true;perr="";disAc=true;render()};
 window.veriAracSil=async id=>{custom=custom.filter(c=>c.id!==id);await kvSet("custom",custom);render()};
