@@ -435,7 +435,7 @@ function render(){
  const tab=B||location.hash==="#veri"?"veri":"araclar";
  let h=B?gomuluUst():`<div class="top">${B?"":`<button data-act="tab" data-t="araclar" class="${tab==="araclar"?"on":""}">Araçlar</button><button data-act="tab" data-t="veri" class="${tab==="veri"?"on":""}">Veri</button>`}<input type="search" id="bs" placeholder="Barkod okut veya ürün kodu yaz, Enter" aria-label="Barkod ara" style="flex:1 1 260px;min-width:0;max-width:420px">${kamBtn("bs")}<span class="sp"></span>`;
  if(data&&!B){const old=Date.now()-data.meta.fileDate>864e5;h+=`<span class="date">${data.meta.rep?"Envanter tarihi: <b>"+data.meta.rep+"</b> · ":""}Dosya: ${fmt(data.meta.fileDate)} · Yüklendi: ${fmt(data.meta.uploadedAt)} · ${data.rows.length} satır</span>`}
- if(!B)h+=`<span class="date">s.37</span><input id="fd" type="file" webkitdirectory hidden><label class="btn dk">Envanter dosyası yükle<input id="f" type="file" accept=".xlsx,.xls,.xlsb,.csv,.txt" hidden></label></div>`;
+ if(!B)h+=`<span class="date">s.38</span><input id="fd" type="file" webkitdirectory hidden><label class="btn dk">Envanter dosyası yükle<input id="f" type="file" accept=".xlsx,.xls,.xlsb,.csv,.txt" hidden></label></div>`;
  if(msg)h+=`<div class="msg"><span>${esc(msg)}</span><span class="sp"></span><button data-act="rep">Hata raporunu kopyala</button></div>${repTxt?`<textarea readonly style="width:100%;height:140px;margin-bottom:16px">${esc(repTxt)}</textarea>`:""}`;
  if(pending)h+=`<div class="msg"><span>${pending.w.map(esc).join(" ")}</span><span class="sp"></span><button data-act="rep">Raporu kopyala</button><button data-act="yes">Yine de yükle</button><button data-act="no">Vazgeç</button></div>${repTxt?`<textarea readonly style="width:100%;height:140px;margin-bottom:16px">${esc(repTxt)}</textarea>`:""}`;
  if(bn)h+=`<div class="msg" style="background:var(--chip);color:var(--fg)"><span>${esc(bn)}</span><span class="sp"></span><button data-act="bnx">Tamam</button></div>`;
@@ -527,8 +527,10 @@ window.veriAracAc=id=>{const T=allTools().find(x=>x.id===id);if(!T)return;if(!da
 // A24 (Mağaza Raporu) kırık çıkışı: ürün koduna (SKU) göre mevcut kırık sorulur ve istenen adet listeden düşülür.
 // EBA'dan gelen SKU başka metin de içerebilir ("1KFINC0394306 - Loris"): içindeki ürün kodu ve barkod parçaları ayrı ayrı denenir.
 const krEsle=sku=>{const K=String(sku||"").trim().toUpperCase(),I=kbi();if(!K)return[];const A=[...new Set([K.replace(/\s+/g,""),...(K.match(/[0-9][A-Z]{2,}[A-Z0-9]{2,}|\d{8,14}/g)||[])])];return kirik.list.filter(x=>{if(A.includes(x.bar))return true;const v=I.get(x.bar),k=v?String(v.kod).toUpperCase():"";return k&&A.some(a=>k===a||(a.length>=8&&k.startsWith(a)))})};
-window.veriKirikBul=sku=>{const L=krEsle(sku),x=L.length&&data?data.rows.find(r=>r.bar===L[0].bar):null;return{adet:L.reduce((t,x)=>t+x.adet,0),ad:x?x.ad:"",renk:x&&x.renk&&x.renk!=="Standart"?x.renk:"",satir:L.map(x=>({bar:x.bar,adet:x.adet}))}};
-window.veriKirikDus=async(sku,n,not)=>{let k=Math.max(0,n|0),d=0;const L=krEsle(sku).reverse(),t=Date.now(),I=kbi();for(const x of L){if(k<=0)break;const a=Math.min(k,x.adet);x.adet-=a;k-=a;d+=a;const v=I.get(x.bar);kirik.hist.unshift({id:"h"+t+d,bar:x.bar,kod:v?v.kod:"",adet:a,cikis:t,not:not||""})}kirik.list=kirik.list.filter(x=>x.adet>0);await kSave();render();return d};
+// SKU boşsa ya da eşleşmezse ürün adıyla da aranır (envanterdeki adla birebir aynı ise).
+const krAd=ad=>{const A=norm(ad||"");if(!A||!data)return[];const K=new Set(data.rows.filter(r=>norm(r.ad)===A).map(r=>String(r.kod).toUpperCase()));if(!K.size)return[];const I=kbi();return kirik.list.filter(x=>{const v=I.get(x.bar);return v&&K.has(String(v.kod).toUpperCase())})};
+window.veriKirikBul=(sku,ad)=>{let L=krEsle(sku);if(!L.length)L=krAd(ad);const x=L.length&&data?data.rows.find(r=>r.bar===L[0].bar):null;return{adet:L.reduce((t,x)=>t+x.adet,0),ad:x?x.ad:"",renk:x&&x.renk&&x.renk!=="Standart"?x.renk:"",kod:x?x.kod:"",satir:L.map(x=>({bar:x.bar,adet:x.adet}))}};
+window.veriKirikDus=async(sku,n,not,ad)=>{let k=Math.max(0,n|0),d=0;let L0=krEsle(sku);if(!L0.length)L0=krAd(ad);const L=L0.reverse(),t=Date.now(),I=kbi();for(const x of L){if(k<=0)break;const a=Math.min(k,x.adet);x.adet-=a;k-=a;d+=a;const v=I.get(x.bar);kirik.hist.unshift({id:"h"+t+d,bar:x.bar,kod:v?v.kod:"",adet:a,cikis:t,not:not||""})}kirik.list=kirik.list.filter(x=>x.adet>0);await kSave();render();return d};
 window.veriYeniArac=()=>{pa=true;perr="";disAc=true;render()};
 window.veriAracSil=async id=>{custom=custom.filter(c=>c.id!==id);await kvSet("custom",custom);render()};
 async function commit(n){kbiC=null;n.rows=n.rows.filter(r=>String(r.kod).trim()!=="");const mb=mergeBar(n);if(n.meta.cols&&!n.meta.cols.some(c=>norm(c.l)===MAP.ebat)&&n.rows.some(r=>r.ebat))n.meta.cols.push({k:"ebat",l:"Ebat Açıklama",n:false,e:false,w:120});n.meta.conf=mb.conf.slice(0,500);await kvSet("defter",defter);if(data)egEkle(data,n);bn="Barkod eşleştirme: "+mb.fill+" satırın barkodu defterden tamamlandı, "+mb.unk+" satırın barkodu bilinmiyor"+(mb.conf.length?", "+mb.conf.length+" farklı barkod var (Araçlar > Barkod çelişkileri, normalse işaretleyebilirsin)":"")+". Defterde "+Object.keys(defter.e).length+" kayıt var.";if(data&&n.meta.fileDate>data.meta.fileDate){prev={meta:{fileDate:data.meta.fileDate,rep:data.meta.rep},rows:data.rows.map(r=>({kod:r.kod,ad:r.ad,renk:r.renk,beden:r.beden,env:r.env}))};await kvSet("prev",prev)}data=n;pending=null;msg="";await kvSet("data",n);render()}
@@ -537,7 +539,7 @@ function findTbl(A){for(let i=0;i<Math.min(50,A.length);i++){const N=A[i].map(no
  const W=Math.max(0,...A.slice(0,300).map(r=>r.length));let best=-1,bc=0;for(let c=0;c<W;c++){let n=0,t=0;for(const r of A.slice(0,400)){const v=String(r[c]??"").trim();if(v){t++;if(SKU.test(v))n++}}if(n>=3&&n>=t*0.5&&n>bc){bc=n;best=c}}
  if(best<0)return null;const fr=A.findIndex(r=>SKU.test(String(r[best]??"").trim()));let hi=fr-1;while(hi>=0&&A[hi].filter(x=>String(x).trim()!=="").length<3)hi--;
  const N=hi>=0?A[hi].map(norm):[],e1=N.indexOf("envanter"),ei=e1>=0?e1:N.findIndex(c=>EA.includes(c));if(ei<0)return null;return{hi,ki:best,ei,how:"içerik"}}
-async function copyDiag(){const t=JSON.stringify({...(diag||{}),ekran:msg,bulut_kayit:bLog,bulut_bagli:!!B,surum:"s.37"},null,1);let ok=false;
+async function copyDiag(){const t=JSON.stringify({...(diag||{}),ekran:msg,bulut_kayit:bLog,bulut_bagli:!!B,surum:"s.38"},null,1);let ok=false;
  try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
  if(!ok){try{const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();ok=document.execCommand("copy");a.remove()}catch(e){}}
  if(!ok){repTxt=t;render()}return ok}
@@ -547,7 +549,7 @@ async function dosyaOku(f){const ab=await f.arrayBuffer();if(!/\.(csv|txt)$/i.te
  let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(ab)}catch(e){t=new TextDecoder("windows-1254").decode(ab)}t=t.replace(/^\uFEFF/,"");
  const ilk=t.split("\n").slice(0,20).join("\n"),say=c=>ilk.split(c).length-1,ayr=[["\t",say("\t")],[";",say(";")],[",",say(",")],["|",say("|")]].sort((a,b)=>b[1]-a[1])[0][0];
  return XLSX.read(t,{type:"string",FS:ayr,raw:true})}
-async function onFile0(f){diag={v:"s.37",file:{name:f.name,size:f.size,mod:fmt(f.lastModified)},xlsx:typeof XLSX};repTxt="";
+async function onFile0(f){diag={v:"s.38",file:{name:f.name,size:f.size,mod:fmt(f.lastModified)},xlsx:typeof XLSX};repTxt="";
  try{await xlsxYukle();
   const wb=await dosyaOku(f);let raw=[],seen="",rep="";diag.sheets=wb.SheetNames;
   for(const sn of wb.SheetNames){const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:""});diag.firstRows=diag.firstRows||A.slice(0,8).map(r=>r.map(String).filter(Boolean).join(" | ").slice(0,300));seen+=sn+" ["+(A[0]||[]).filter(String).slice(0,8).join(" | ")+"] ";

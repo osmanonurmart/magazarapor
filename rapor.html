@@ -1619,7 +1619,7 @@ if(!document.documentElement.classList.contains('tel')){
 
 // Uygulama sürümü: her güncellemede bir artırılır. Sürüm rozetine tıklayınca
 // sunucudaki sayfanın sürümüyle karşılaştırılır, yenisi varsa sayfa yenilenir.
-const APP_SURUM = 107;
+const APP_SURUM = 108;
 
 // ==================== ARAYÜZ: pencere, onay, bildirim ====================
 // Tarayıcının alert/confirm/prompt pencereleri yerine uygulamaya ait pencereler.
@@ -6214,8 +6214,11 @@ function a24KirikPencere(S, yaz){
 // EBA'dan yapıştırınca ve Yazdır'da çalışır. Karar verilen satır (u.dusuldu) bir daha sorulmaz; listede olmayanlar
 // bir kez gösterilir (u.bakildi), sonradan listeye kırık eklenirse yine sorulur.
 async function a24KirikSor(yaz){
-  const U = a24.urunler.filter(u=> String(u.sku || '').trim() && !u.dusuldu);
-  if(!U.length) return true;
+  const U = a24.urunler.filter(u=> (String(u.sku || '').trim() || String(u.ad || '').trim()) && !u.dusuldu);
+  if(!U.length){
+    if(!a24.urunler.some(u=> u.dusuldu)) await uiUyari('Tutanakta ürün kodu ya da ürün adı yok, mevcut kırık kontrol edilemedi. EBA’dan yeniden yapıştırın ya da ürün kodunu elle yazın.', {baslik:'Kırık kontrolü yapılamadı', ikon:'⚠️'});
+    return true;
+  }
   uiBildirim('Mevcut kırıklar kontrol ediliyor…', '', 0);
   const w = await veriHazirBekle();
   if(!w){
@@ -6224,8 +6227,8 @@ async function a24KirikSor(yaz){
   }
   uiBildirim('', '', 1);
   const S = U.map(u=>{
-    const K = w.veriKirikBul(u.sku), m = K.adet, a = Math.max(1, parseInt(u.adet, 10) || 1);
-    return {u, sku:u.sku, m, a, enCok:Math.min(a, m), bar:[...new Set(K.satir.map(x=> x.bar))].join(', '),
+    const K = w.veriKirikBul(u.sku, u.ad), m = K.adet, a = Math.max(1, parseInt(u.adet, 10) || 1);
+    return {u, sku:u.sku || K.kod || '', m, a, enCok:Math.min(a, m), bar:[...new Set(K.satir.map(x=> x.bar))].join(', '),
             bas:((K.ad || u.ad || u.sku) + (K.renk ? ' · ' + K.renk : ''))};
   });
   if(!S.some(x=> x.m > 0) && S.every(x=> x.u.bakildi)) return true;
@@ -6233,7 +6236,7 @@ async function a24KirikSor(yaz){
   if(!N) return !yaz;
   let top = 0;
   for(let i = 0; i < S.length; i++){
-    if(S[i].m > 0){ if(N[i] > 0) top += await w.veriKirikDus(S[i].sku, N[i], 'A24'); S[i].u.dusuldu = true; }
+    if(S[i].m > 0){ if(N[i] > 0) top += await w.veriKirikDus(S[i].sku, N[i], 'A24', S[i].u.ad); S[i].u.dusuldu = true; }
     else S[i].u.bakildi = true;
   }
   if(top) uiBildirim(top + ' adet mevcut kırık listeden düşüldü', 'basari', 2500);
