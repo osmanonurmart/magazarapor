@@ -461,6 +461,9 @@ if(!document.documentElement.classList.contains('tel')){
   .tr-item-thumbs{ display:flex; gap:5px; margin-top:7px; flex-wrap:wrap; }
   .tr-item-thumbs img{ width:54px; height:54px; object-fit:cover; border-radius:6px; cursor:pointer; }
   .tr-item-thumbs .tn{ position:relative; }
+  #trOnizle{ position:fixed; inset:0; z-index:9000; background:rgba(15,13,10,.9); display:flex; align-items:center; justify-content:center; overflow:hidden; cursor:zoom-out; }
+  #trOnizle img{ max-width:94vw; max-height:88vh; object-fit:contain; border-radius:6px; box-shadow:0 10px 40px rgba(0,0,0,.5); transition:transform .12s ease-out; user-select:none; }
+  #trOnizle .tro-alt{ position:absolute; left:0; right:0; bottom:14px; text-align:center; color:#ddd; font-size:13px; pointer-events:none; }
   .tr-item-thumbs .tn span{
     position:absolute; bottom:2px; left:2px; background:rgba(0,0,0,.65); color:#fff; font-size:.6rem;
     border-radius:4px; padding:0 4px;
@@ -1619,7 +1622,7 @@ if(!document.documentElement.classList.contains('tel')){
 
 // Uygulama sürümü: her güncellemede bir artırılır. Sürüm rozetine tıklayınca
 // sunucudaki sayfanın sürümüyle karşılaştırılır, yenisi varsa sayfa yenilenir.
-const APP_SURUM = 124;
+const APP_SURUM = 125;
 
 // ==================== ARAYÜZ: pencere, onay, bildirim ====================
 // Tarayıcının alert/confirm/prompt pencereleri yerine uygulamaya ait pencereler.
@@ -5950,6 +5953,7 @@ async function startAppAfterLogin(){
 let aktifTab = 'rapor', tabPop = false;
 try{ history.replaceState(Object.assign({}, history.state || {}, {tab:'rapor'}), ''); }catch(e){}
 window.addEventListener('popstate', e=>{
+  if(document.getElementById('trOnizle')){ trOnizleKapat(false); return; }
   const st = e.state;
   if(!st || !st.tab) return;
   tabPop = true;
@@ -8094,6 +8098,57 @@ function transferZaman(ms){
   return shortDate(d) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
 }
 
+// ---------- Önizleme ----------
+// Küçük resme bir kez tıklayınca büyük önizleme açılır (önce küçük resim, ardından tam boy fotoğraf yüklenir).
+// Herhangi bir yere tıklayınca ya da Esc / tarayıcının geri tuşuyla kapanır. Fare tekerleği imlecin olduğu yere yakınlaştırır,
+// ← → ile aynı gönderinin diğer fotoğraflarına geçilir.
+let trOnz = null;
+function trOnizleKapat(geriDe){
+  const ov = document.getElementById('trOnizle');
+  if(!ov) return;
+  ov.remove(); document.removeEventListener('keydown', trOnz.tus, true); trOnz = null;
+  if(geriDe && history.state && history.state.onizle) history.back();
+}
+async function trOnizleGoster(i){
+  const o = trOnz; if(!o) return;
+  o.i = (i + o.t.thumbs.length) % o.t.thumbs.length; o.olcek = 1;
+  const img = o.ov.querySelector('img'), alt = o.ov.querySelector('.tro-alt');
+  img.style.transform = ''; img.src = o.t.thumbs[o.i];
+  alt.textContent = (o.i + 1) + ' / ' + o.t.thumbs.length + ' · sıra ' + o.t.siralar[o.i] + ' · yükleniyor…';
+  const ben = o.i;
+  try{
+    if(!o.tam[ben]){ const f = await transferFotoGetir(o.t, ben); if(f) o.tam[ben] = f.data; }
+    if(trOnz === o && o.i === ben && o.tam[ben]) img.src = o.tam[ben];
+  }catch(e){}
+  if(trOnz === o && o.i === ben) alt.textContent = (ben + 1) + ' / ' + o.t.thumbs.length + ' · sıra ' + o.t.siralar[ben] + ' · tekerlek: yakınlaştır · tıkla: kapat' + (o.t.thumbs.length > 1 ? ' · ← →: diğerleri' : '');
+}
+function trOnizle(t, i){
+  trOnizleKapat(false);
+  const ov = document.createElement('div');
+  ov.id = 'trOnizle';
+  ov.innerHTML = '<img alt="Önizleme" draggable="false"><div class="tro-alt"></div>';
+  document.body.appendChild(ov);
+  const o = trOnz = {t, i, ov, olcek:1, tam:{}};
+  const img = ov.querySelector('img');
+  ov.addEventListener('click', ()=> trOnizleKapat(true));
+  ov.addEventListener('wheel', e=>{
+    e.preventDefault();
+    const r = img.getBoundingClientRect(), k = e.deltaY < 0 ? 1.2 : 1 / 1.2;
+    const yeni = Math.min(8, Math.max(1, o.olcek * k));
+    if(yeni === o.olcek) return;
+    if(o.olcek === 1){ img.style.transformOrigin = ((e.clientX - r.left) / r.width * 100) + '% ' + ((e.clientY - r.top) / r.height * 100) + '%'; }
+    o.olcek = yeni;
+    img.style.transform = yeni === 1 ? '' : 'scale(' + yeni + ')';
+  }, {passive:false});
+  o.tus = e=>{
+    if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); trOnizleKapat(true); }
+    else if(e.key === 'ArrowRight'){ e.preventDefault(); trOnizleGoster(o.i + 1); }
+    else if(e.key === 'ArrowLeft'){ e.preventDefault(); trOnizleGoster(o.i - 1); }
+  };
+  document.addEventListener('keydown', o.tus, true);
+  try{ history.pushState(Object.assign({}, history.state || {}, {tab:aktifTab, onizle:1}), ''); }catch(e){}
+  trOnizleGoster(i);
+}
 function transferKartiOlustur(t, butonlar){
   const item = document.createElement('div');
   item.className = 'tr-item' + (t.indirildi ? ' indi' : '');
@@ -8122,6 +8177,7 @@ function transferKartiOlustur(t, butonlar){
       tn.className = 'tn';
       tn.innerHTML = '<img alt=""><span>' + t.siralar[i] + '</span>';
       tn.querySelector('img').src = th;
+      tn.addEventListener('click', ()=> trOnizle(t, i));
       row.appendChild(tn);
     });
     item.appendChild(row);
