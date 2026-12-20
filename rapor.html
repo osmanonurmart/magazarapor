@@ -1624,7 +1624,7 @@ if(!document.documentElement.classList.contains('tel')){
 
 // Uygulama sürümü: her güncellemede bir artırılır. Sürüm rozetine tıklayınca
 // sunucudaki sayfanın sürümüyle karşılaştırılır, yenisi varsa sayfa yenilenir.
-const APP_SURUM = 127;
+const APP_SURUM = 128;
 
 // ==================== ARAYÜZ: pencere, onay, bildirim ====================
 // Tarayıcının alert/confirm/prompt pencereleri yerine uygulamaya ait pencereler.
@@ -8367,6 +8367,13 @@ async function transferIndir(t){
   try{
     let hedef = null;
     const kip = KLASOR_DESTEGI ? trYerKip() : 'indir';
+    // Farklı kaydet: ilk fotoğrafın kaydetme penceresi İndir tıklamasıyla hemen açılır (tarayıcı pencereyi yalnızca tıklama anında açtırır).
+    let ilkKap = null, fGun = null, fBaz = 0;
+    if(kip === 'farkli' && FARKLI_DESTEGI){
+      fGun = trGun(); fBaz = (trGunSayac && trGunSayac.gun === fGun) ? (Number(trGunSayac.no) || 0) : 0;
+      try{ ilkKap = await window.showSaveFilePicker({suggestedName:'(' + (fBaz + 1) + ')' + fGun + '.jpg', id:'transferKaydet', startIn:'downloads', types:[{description:'JPEG fotoğraf', accept:{'image/jpeg':['.jpg', '.jpeg']}}]}); }
+      catch(err){ if(err.name === 'AbortError'){ setTransferDurum('Kaydetme iptal edildi.'); return; } throw err; }
+    }
     if(kip === 'klasor'){
       hedef = await trKlasorAl();
       if(!hedef){ setTransferDurum('Klasör seçilmedi.', true); return; }
@@ -8382,13 +8389,15 @@ async function transferIndir(t){
     let son = Math.max(Number(gs.gun === gun ? gs.no : 0) || 0, await gunNoBul(hedef, gun));
     const ilk = son + 1, adlar = [];
     if(kip === 'farkli' && FARKLI_DESTEGI){
-      const L = fotolar.map(blob=>{ son++; const ad = '(' + son + ')' + gun + '.jpg'; adlar.push(ad); return {ad, blob}; });
-      await sdb('settings').doc('transfer').set({gunSayac:{gun, no:son}}, {merge:true});
-      trGunSayac = {gun, no:son};
+      son = fBaz;   // ilk pencerede önerilen numaradan devam edilir
+      const L = fotolar.map(blob=>{ son++; const ad = '(' + son + ')' + fGun + '.jpg'; adlar.push(ad); return {ad, blob}; });
+      { const w = await ilkKap.createWritable(); await w.write(L[0].blob); await w.close(); }
+      await sdb('settings').doc('transfer').set({gunSayac:{gun:fGun, no:son}}, {merge:true});
+      trGunSayac = {gun:fGun, no:son};
       renderTrKlasorBilgi();
-      sdb('transfers').doc(t.id).update({indirildi:true, dosyaAd:'(' + ilk + ')' + (son > ilk ? '–(' + son + ')' : '') + ' ' + gun, indirildiMs:Date.now()}).catch(()=>{});
-      setTransferDurum('Farklı kaydet: her fotoğraf için Kaydet\'e basın (pencerede Enter yeterli).');
-      trFarkliPanel(L);
+      sdb('transfers').doc(t.id).update({indirildi:true, dosyaAd:'(' + (fBaz + 1) + ')' + (son > fBaz + 1 ? '–(' + son + ')' : '') + ' ' + fGun, indirildiMs:Date.now()}).catch(()=>{});
+      setTransferDurum(L.length > 1 ? '1. fotoğraf kaydedildi. Sıradakiler için Kaydet\'e basın (pencerede Enter yeterli).' : '✓ Fotoğraf kaydedildi');
+      if(L.length > 1) trFarkliPanel(L, 1);
       return;
     }
     for(const blob of fotolar){
@@ -8414,8 +8423,8 @@ async function transferIndir(t){
 
 // Farklı kaydet: Windows'un kaydetme penceresi açılır (dosya adı hazır). Tarayıcı her pencere için bir tıklama ister;
 // pencere kapanınca odak Kaydet düğmesine döner, Enter ile sıradaki açılır.
-function trFarkliPanel(L){
-  let i = 0;
+function trFarkliPanel(L, bas){
+  let i = bas || 0;
   const eski = document.getElementById('trKaydet'); if(eski) eski.remove();
   const p = document.createElement('div');
   p.id = 'trKaydet';
