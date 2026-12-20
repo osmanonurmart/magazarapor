@@ -1624,7 +1624,7 @@ if(!document.documentElement.classList.contains('tel')){
 
 // Uygulama sürümü: her güncellemede bir artırılır. Sürüm rozetine tıklayınca
 // sunucudaki sayfanın sürümüyle karşılaştırılır, yenisi varsa sayfa yenilenir.
-const APP_SURUM = 128;
+const APP_SURUM = 129;
 
 // ==================== ARAYÜZ: pencere, onay, bildirim ====================
 // Tarayıcının alert/confirm/prompt pencereleri yerine uygulamaya ait pencereler.
@@ -6948,6 +6948,7 @@ const MR_KILAVUZ = `
 <li><b>⬇ İndir</b> fotoğrafları klasöre ayırmadan, gün tarihiyle adlandırarak indirir: <b>(1)18.12.2026.jpg, (2)18.12.2026.jpg, (3)18.12.2026.jpg …</b></li>
 <li>Numara o gün içinde sürer: aynı gün ikinci indirme kaldığı yerden devam eder, ertesi gün (1)'den başlar. Son numara bulutta tutulur, bilgisayar değişse de sıra devam eder.</li>
 <li>Chrome ve Edge'de ilk indirmede bir klasör seçilir (ör. Masaüstü'nde "Transfer"); dosyalar doğrudan onun içine yazılır ve seçim hatırlanır. Yeri <b>Kayıt yeri → değiştir</b> ile değiştirilir. Klasörde aynı adla dosya varsa sonraki numara alınır.</li>
+<li><b>📧 E-postaya ekle</b>: Windows'un Paylaş penceresi açılır; Outlook ya da Posta seçilince gönderideki bütün fotoğraflar ekli yeni e-posta açılır. Hazırlık uzun sürerse düğme <b>📧 Gönder (hazır)</b> olur, bir kez daha basılır.</li>
 <li><b>Kayıt yeri → Farklı kaydet</b>: her fotoğraf için Windows'un kaydetme penceresi açılır (ad hazır, Enter yeterli); böyle kaydedilen dosyalar e-postada ek eklerken son kullanılanlarda görünür.</li>
 <li>Klasör seçmek istemezseniz <b>Kayıt yeri → İndirilenler'e indir</b> deyin: dosyalar aynı adlarla doğrudan tarayıcının İndirilenler klasörüne iner (ilk seferde tarayıcı birden çok dosya indirme izni isteyebilir). Klasöre yazamayan tarayıcılarda da böyle iner.</li>
 <li>İndirilen kayıtta <b>✓ İndirildi · (1)–(4) 18.12.2026</b> yazar. Her kayıt gönderildiği günden <b>14 gün sonra</b> (indirilmiş olsun olmasın) buluttan kendiliğinden silinir; yanında kaç gün kaldığı yazar. Daha önce silmek için 🗑'e basın.</li>
@@ -8220,6 +8221,7 @@ function renderTransferListesi(){
     const butonlar = [];
     if(t.text) butonlar.push({ad:'📋 Notu kopyala', fn: ()=> metniKopyala(t.text)});
     if((t.siralar||[]).length) butonlar.push({ad:'⬇ İndir', sinif:'tr-go', fn: ()=> transferIndir(t)});
+    if((t.siralar||[]).length && PAYLAS_DESTEGI) butonlar.push({ad: trPaylasHazir[t.id] ? '📧 Gönder (hazır)' : '📧 E-postaya ekle', sinif: trPaylasHazir[t.id] ? 'tr-go' : '', title:'Windows Paylaş penceresiyle fotoğrafları e-postaya ekli gönder', fn: ()=> transferPaylas(t)});
     butonlar.push({ad:'🗑', title:'Sil', fn: ()=> transferSilOnayli(t)});
     liste.appendChild(transferKartiOlustur(t, butonlar));
   });
@@ -8447,6 +8449,49 @@ function trFarkliPanel(L, bas){
     }catch(err){ if(err.name !== 'AbortError') setTransferDurum('Kaydedilemedi: ' + err.message, true); else p.querySelector('[data-k=kaydet]').focus(); }
   });
   ciz();
+}
+
+// ---------- E-postaya ekle (Windows / telefon Paylaş penceresi) ----------
+// Fotoğraflar indirilip dosya olarak hazırlanır, Paylaş penceresi açılır; oradan Outlook / Posta seçilince fotoğraflar ekli yeni e-posta açılır.
+// Tarayıcı Paylaş'ı yalnızca tıklama anında açtırır: hazırlık uzun sürerse düğme "Gönder (hazır)" olur, bir kez daha basılır.
+const PAYLAS_DESTEGI = typeof navigator.share === 'function' && typeof navigator.canShare === 'function';
+const trPaylasHazir = {};
+async function transferPaylas(t){
+  const hazir = trPaylasHazir[t.id];
+  if(hazir) return trPaylasAc(t, hazir);
+  if(transferMesgul) return;
+  transferMesgul = true; renderTransferListesi();
+  const bas = performance.now();
+  try{
+    const gun = trGun(), files = [];
+    for(let i = 0; i < (t.siralar || []).length; i++){
+      setTransferDurum('E-posta için hazırlanıyor ' + (i + 1) + '/' + t.siralar.length + '...');
+      const f = await transferFotoGetir(t, i);
+      if(f) files.push(new File([await (await fetch(f.data)).blob()], '(' + (i + 1) + ')' + gun + '.jpg', {type:'image/jpeg'}));
+    }
+    if(!files.length){ setTransferDurum('Fotoğraf bulunamadı.', true); return; }
+    if(!navigator.canShare({files})){ setTransferDurum('Bu tarayıcı dosya paylaşamıyor. İndir ile kaydedip e-postaya ekleyin.', true); return; }
+    trPaylasHazir[t.id] = files;
+    // Tıklamanın üzerinden az zaman geçtiyse Paylaş hemen açılır; geçtiyse "Gönder (hazır)" düğmesine bir kez daha basılır.
+    if(performance.now() - bas < 4000 && navigator.userActivation && navigator.userActivation.isActive){ transferMesgul = false; await trPaylasAc(t, files); }
+    else setTransferDurum('✓ ' + files.length + ' fotoğraf hazır. "📧 Gönder (hazır)" düğmesine basın.');
+  }catch(e){
+    setTransferDurum('Hazırlanamadı: ' + e.message, true);
+  }finally{
+    transferMesgul = false; renderTransferListesi();
+  }
+}
+async function trPaylasAc(t, files){
+  try{
+    await navigator.share({files, title:'Transfer fotoğrafları', text: t.text || ''});
+    delete trPaylasHazir[t.id];
+    setTransferDurum('✓ ' + files.length + ' fotoğraf paylaşıldı');
+  }catch(e){
+    if(e.name === 'AbortError') setTransferDurum('Paylaşım kapatıldı. Tekrar göndermek için "📧 Gönder (hazır)".');
+    else if(e.name === 'NotAllowedError') setTransferDurum('Hazır. "📧 Gönder (hazır)" düğmesine bir kez daha basın.');
+    else setTransferDurum('Paylaşılamadı: ' + e.message, true);
+  }
+  renderTransferListesi();
 }
 
 async function transferSil(t){
