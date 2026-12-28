@@ -467,7 +467,7 @@ KURALLAR
 === TÜR 2: FORM ARACI (yazdırılacak form, tutanak, kontrol listesi; envanter verisine ERİŞEMEZ) ===
 - Tam bir HTML belgesi yaz, "<!doctype html>" ile başlasın, her şey tek dosyada olsun (dış dosya yok).
 - <meta charset="utf-8"> koy. <title> kartın adı, <meta name="description" content="..."> kartın açıklaması olur.
-- İzole bir çerçevede çalışır (sadece script ve alert/print izni); uygulamanın verisine ve internete erişemez.
+- İzole bir çerçevede çalışır (sadece script, alert/print ve dosya indirme izni); uygulamanın verisine ve internete erişemez.
 - Önceden kaydedilen veri açılışta window.KAYIT nesnesinde gelir (yoksa {}).
 - Kaydetmek için: parent.postMessage({kaydet:{...}}, "*")  (her değişiklikte çağırabilirsin).
 - Yazdırma: window.print(). A4 için @page{size:A4;margin:0}; düzenleme alanlarını @media print içinde gizle.
@@ -502,7 +502,7 @@ function render(){
  const tab=B||location.hash==="#veri"?"veri":"araclar";
  let h=B?gomuluUst():`<div class="top">${B?"":`<button data-act="tab" data-t="araclar" class="${tab==="araclar"?"on":""}">Araçlar</button><button data-act="tab" data-t="veri" class="${tab==="veri"?"on":""}">Veri</button>`}<input type="search" id="bs" placeholder="Barkod okut veya ürün kodu yaz, Enter" aria-label="Barkod ara" style="flex:1 1 260px;min-width:0;max-width:420px">${kamBtn("bs")}<span class="sp"></span>`;
  if(data&&!B){const old=Date.now()-data.meta.fileDate>864e5;h+=`<span class="date">${data.meta.rep?"Envanter tarihi: <b>"+data.meta.rep+"</b> · ":""}Dosya: ${fmt(data.meta.fileDate)} · Yüklendi: ${fmt(data.meta.uploadedAt)} · ${data.rows.length} satır</span>`}
- if(!B)h+=`<span class="date">s.53</span><input id="fd" type="file" webkitdirectory hidden><label class="btn dk">Envanter dosyası yükle<input id="f" type="file" accept=".xlsx,.xls,.xlsb,.csv,.txt" hidden></label></div>`;
+ if(!B)h+=`<span class="date">s.54</span><input id="fd" type="file" webkitdirectory hidden><label class="btn dk">Envanter dosyası yükle<input id="f" type="file" accept=".xlsx,.xls,.xlsb,.csv,.txt" hidden></label></div>`;
  if(msg)h+=`<div class="msg"><span>${esc(msg)}</span><span class="sp"></span><button data-act="rep">Hata raporunu kopyala</button></div>${repTxt?`<textarea readonly style="width:100%;height:140px;margin-bottom:16px">${esc(repTxt)}</textarea>`:""}`;
  if(pending)h+=`<div class="msg"><span>${pending.w.map(esc).join(" ")}</span><span class="sp"></span><button data-act="rep">Raporu kopyala</button><button data-act="yes">Yine de yükle</button><button data-act="no">Vazgeç</button></div>${repTxt?`<textarea readonly style="width:100%;height:140px;margin-bottom:16px">${esc(repTxt)}</textarea>`:""}`;
  if(bn)h+=`<div class="msg" style="background:var(--chip);color:var(--fg)"><span>${esc(bn)}</span><span class="sp"></span><button data-act="bnx">Tamam</button></div>`;
@@ -529,7 +529,7 @@ function render(){
  if(modal==="kirik")h+=kView();
  if(modal==="sayimk")h+=skView();
  if(modal==="lk")h+=lkView();
- if(modal&&data&&HT()){const T=HT(),BS=String.fromCharCode(92),J=JSON.stringify(forms[T.id]||{}).replace(/</g,BS+"u003c"),inj="<scr"+"ipt>window.KAYIT="+J+"</scr"+"ipt>",src=/<head[^>]*>/i.test(T.html)?T.html.replace(/<head[^>]*>/i,m=>m+inj):inj+T.html;h+=`<div class="ov"><div class="dlg" style="max-width:1000px"><div class="top"><span class="ttl">${esc(T.t)}</span><span class="sp"></span></div><iframe data-form="${esc(T.id)}" title="${esc(T.t)}" sandbox="allow-scripts allow-modals" srcdoc="${esc(src)}" style="width:100%;height:82vh;border:1px solid var(--bd);border-radius:8px;background:#fff"></iframe></div></div>`}
+ if(modal&&data&&HT()){const T=HT(),BS=String.fromCharCode(92),J=JSON.stringify(forms[T.id]||{}).replace(/</g,BS+"u003c"),inj="<scr"+"ipt>window.KAYIT="+J+"</scr"+"ipt>",src=/<head[^>]*>/i.test(T.html)?T.html.replace(/<head[^>]*>/i,m=>m+inj):inj+T.html;h+=`<div class="ov"><div class="dlg" style="max-width:1000px"><div class="top"><span class="ttl">${esc(T.t)}</span><span class="sp"></span></div><iframe data-form="${esc(T.id)}" title="${esc(T.t)}" sandbox="allow-scripts allow-modals allow-downloads" srcdoc="${esc(src)}" style="width:100%;height:82vh;border:1px solid var(--bd);border-radius:8px;background:#fff"></iframe></div></div>`}
  if(modal&&data&&modal!=="ikinci"&&modal!=="kirik"&&modal!=="sayimk"&&modal!=="lk"&&!HT()){const T=allTools().find(x=>x.id===modal)||TOOLS[0];let L=srtDiz("t_"+T.id,T.f(groups()),(x,k)=>x[k]);const lim=+limv;if(T.chk)L=L.slice(0,lim);const EKc=EK[T.id],LS=EKc?satirla(L):L,TC=EKc?tcols().filter(x=>!EKc.some(y=>y[0]===x[0])).concat(EKc):T.c;
   h+=`<div class="ov"><div class="dlg"><div class="top"><span class="ttl">${T.t}</span><span class="chip">${L.length} ürün${EKc?" · "+LS.length+" barkod":""}</span>${T.id==="bcel"&&L.length?`<button class="sm" data-act="boka">Hepsini normal işaretle</button>`:""}${T.id==="degisim"&&prev?`<span class="chip">Önceki dosya: ${prev.meta.rep||fmt(prev.meta.fileDate)}</span>`:""}<span class="sp"></span>${T.chk?`<select id="lim" aria-label="Sınır"><option value="20"${lim==20?" selected":""}>En çok 20 ürün</option><option value="50"${lim==50?" selected":""}>En çok 50 ürün</option><option value="9999"${lim>50?" selected":""}>Hepsi</option></select><button class="dk" data-act="mark">Seçilenleri sayıldı işaretle</button>`:""}</div>${LEG}${T.id==="yol"?'<div class="date" style="margin:-6px 0 10px"><b style="color:#7b2cbf">■</b> Mevcut kırığı var (Kırık sütunu mor)</div>':""}${T.chk?sayChips():""}${L.length?tbl(TC,LS,T.chk):`<div class="empty">${T.id==="degisim"&&!prev?"Karşılaştırma için önceki dosya yok. Yeni dosya yüklenince bu dosya önceki olarak saklanır.":T.chk?"Bu seçimde listelenecek ürün yok. Adet seçimini veya 1B seçeneğini kontrol et.":"Listelenecek ürün yok."}</div>`}</div></div>`}
  if(vp&&data){const V=vals(vp.k).filter(v=>norm(v).includes(norm(vp.q))),lb=vp.k==="_dg"?"Sayım işareti":(visCols().find(c=>c.k===vp.k)||{l:vp.k}).l,G=268,x=Math.max(6,Math.min((vp.x||20),innerWidth-G-6)),ust=(vp.y||80)+4,asg=innerHeight-ust-8<260&&(vp.y||0)>340;
@@ -629,7 +629,7 @@ function findTbl(A){for(let i=0;i<Math.min(50,A.length);i++){const N=A[i].map(no
  const W=Math.max(0,...A.slice(0,300).map(r=>r.length));let best=-1,bc=0;for(let c=0;c<W;c++){let n=0,t=0;for(const r of A.slice(0,400)){const v=String(r[c]??"").trim();if(v){t++;if(SKU.test(v))n++}}if(n>=3&&n>=t*0.5&&n>bc){bc=n;best=c}}
  if(best<0)return null;const fr=A.findIndex(r=>SKU.test(String(r[best]??"").trim()));let hi=fr-1;while(hi>=0&&A[hi].filter(x=>String(x).trim()!=="").length<3)hi--;
  const N=hi>=0?A[hi].map(norm):[],e1=N.indexOf("envanter"),ei=e1>=0?e1:N.findIndex(c=>EA.includes(c));if(ei<0)return null;return{hi,ki:best,ei,how:"içerik"}}
-async function copyDiag(){const t=JSON.stringify({...(diag||{}),ekran:msg,bulut_kayit:bLog,bulut_bagli:!!B,surum:"s.53"},null,1);let ok=false;
+async function copyDiag(){const t=JSON.stringify({...(diag||{}),ekran:msg,bulut_kayit:bLog,bulut_bagli:!!B,surum:"s.54"},null,1);let ok=false;
  try{await navigator.clipboard.writeText(t);ok=true}catch(e){}
  if(!ok){try{const a=document.createElement("textarea");a.value=t;a.style.cssText="position:fixed;opacity:0";document.body.appendChild(a);a.select();ok=document.execCommand("copy");a.remove()}catch(e){}}
  if(!ok){repTxt=t;render()}return ok}
@@ -639,7 +639,7 @@ async function dosyaOku(f){const ab=await f.arrayBuffer();if(!/\.(csv|txt)$/i.te
  let t;try{t=new TextDecoder("utf-8",{fatal:true}).decode(ab)}catch(e){t=new TextDecoder("windows-1254").decode(ab)}t=t.replace(/^\uFEFF/,"");
  const ilk=t.split("\n").slice(0,20).join("\n"),say=c=>ilk.split(c).length-1,ayr=[["\t",say("\t")],[";",say(";")],[",",say(",")],["|",say("|")]].sort((a,b)=>b[1]-a[1])[0][0];
  return XLSX.read(t,{type:"string",FS:ayr,raw:true})}
-async function onFile0(f){diag={v:"s.53",file:{name:f.name,size:f.size,mod:fmt(f.lastModified)},xlsx:typeof XLSX};repTxt="";
+async function onFile0(f){diag={v:"s.54",file:{name:f.name,size:f.size,mod:fmt(f.lastModified)},xlsx:typeof XLSX};repTxt="";
  try{await xlsxYukle();
   const wb=await dosyaOku(f);let raw=[],seen="",rep="";diag.sheets=wb.SheetNames;
   for(const sn of wb.SheetNames){const A=XLSX.utils.sheet_to_json(wb.Sheets[sn],{header:1,defval:""});diag.firstRows=diag.firstRows||A.slice(0,8).map(r=>r.map(String).filter(Boolean).join(" | ").slice(0,300));seen+=sn+" ["+(A[0]||[]).filter(String).slice(0,8).join(" | ")+"] ";
