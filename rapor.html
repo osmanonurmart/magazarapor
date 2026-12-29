@@ -902,6 +902,18 @@ if(!document.documentElement.classList.contains('tel')){
   table.rt-table td.rt-yellow.up{ color:var(--green); }
   table.rt-table td.rt-yellow.down{ color:var(--red); }
   table.rt-table td.rt-spacer{ border:none; height:4px; background:#fff; }
+  /* Günlük yorum Excel düzeni: siyah kalın çizgiler, gri giriş alanları, sarı formüllü alanlar */
+  table.rt-excel{ table-layout:fixed; background:#fff; color:#111; }
+  table.rt-table.rt-excel td{ border:1.5px solid #000; }
+  table.rt-table.rt-excel td.rt-label{ white-space:normal; }
+  table.rt-table.rt-excel td.rt-label.rt-red{ color:#e00000; }
+  table.rt-table.rt-excel td.rt-grey{ background:#bfbfbf; width:auto; overflow-wrap:anywhere; }
+  table.rt-table.rt-excel td.rt-yellow{ background:#ffff00; width:auto; }
+  table.rt-table.rt-excel td.rt-spacer{ border-left:none; border-right:none; height:5px; padding:0; }
+  table.rt-table.rt-excel td.rt-ad{ border:none; font-weight:700; vertical-align:bottom; }
+  table.rt-table.rt-excel td.rt-ad span{ cursor:text; border-bottom:1px dashed transparent; } table.rt-table.rt-excel td.rt-ad span:hover, table.rt-table.rt-excel td.rt-ad span:focus{ border-bottom-color:#999; outline:none; }
+  table.rt-table.rt-excel td.rt-bosluk{ border-right:none; }
+  table.rt-table.rt-excel td.rt-comment{ white-space:pre-wrap; overflow-wrap:anywhere; min-height:12px; }
   .rt-triangle{ font-size:.6rem; margin-left:3px; }
   .rt-triangle.down{ color:var(--red); }
   .rt-triangle.up{ color:var(--green); }
@@ -1623,7 +1635,7 @@ if(!document.documentElement.classList.contains('tel')){
 
 // Uygulama sürümü: her güncellemede bir artırılır. Sürüm rozetine tıklayınca
 // sunucudaki sayfanın sürümüyle karşılaştırılır, yenisi varsa sayfa yenilenir.
-const APP_SURUM = 131;
+const APP_SURUM = 132;
 
 // ==================== ARAYÜZ: pencere, onay, bildirim ====================
 // Tarayıcının alert/confirm/prompt pencereleri yerine uygulamaya ait pencereler.
@@ -2021,6 +2033,7 @@ async function loadCloudCache(){
       if(settingsDoc.exists && settingsDoc.data().gunlukHedef !== undefined){
         cloudCache['gunlukHedef'] = String(settingsDoc.data().gunlukHedef);
       }
+      if(settingsDoc.exists) cloudCache['raporMagazaAdi'] = String(settingsDoc.data().raporMagazaAdi || '');
     },
     async ()=>{
       const reportsSnap = await sdb('ghbhrReports').get();
@@ -2129,6 +2142,10 @@ function listenCloudChanges(){
   }));
   listenTransferChanges();
   cloudUnsubs.push(sdb('settings').doc('general').onSnapshot(doc=>{
+    if(doc.exists){
+      const ad = String(doc.data().raporMagazaAdi || '');
+      if(ad !== (cloudCache['raporMagazaAdi'] || '')){ cloudCache['raporMagazaAdi'] = ad; if(cloudReady) renderAll(); }
+    }
     if(doc.exists && doc.data().gunlukHedef !== undefined){
       cloudCache['gunlukHedef'] = String(doc.data().gunlukHedef);
       if(cloudReady) renderAll();
@@ -4528,6 +4545,12 @@ function setGunlukHedef(v){
     setStatus('Buluta kaydedilemedi: '+e.message, true);
   });
 }
+// Günlük yorum tablosunun başlığındaki mağaza adı (bir kez yazılır, bulutta durur).
+function raporMagazaAdi(){ return cloudCache['raporMagazaAdi'] || (aktifProfil ? aktifProfil.name : ''); }
+function setRaporMagazaAdi(v){
+  cloudCache['raporMagazaAdi'] = v;
+  sdb('settings').doc('general').set({raporMagazaAdi:v}, {merge:true}).catch(e=> setStatus('Buluta kaydedilemedi: ' + e.message, true));
+}
 const EMP_FIELDS = ['ciro','fbu','fbs','instore'];
 function daysInMonth(year, month){ return new Date(year, month, 0).getDate(); } // month: 1-12
 function monthToDateTotal(year, month, uptoDay){
@@ -4767,6 +4790,10 @@ function processClipboardText(text){
   if(data.buyuk_faturalar && Array.isArray(data.buyuk_faturalar)){
     const topluSumTL = data.buyuk_faturalar.reduce((s,f)=> s + (Number(f.tutar)||0), 0);
     t.toplu_satis = data.buyuk_faturalar.length ? Math.floor(topluSumTL/1000) : null;
+    // Yorum tablosu için faturalar tek tek de yazılır (16275/10000/5868); elle yazılmış metnin üstüne yazılmaz.
+    const topluOto = data.buyuk_faturalar.map(f=> Math.round(Number(f.tutar) || 0)).filter(Boolean).sort((a,b)=> b - a).join('/') || null;
+    if(!t.toplu_detay || t.toplu_detay === t.toplu_oto) t.toplu_detay = topluOto;
+    t.toplu_oto = topluOto;
   } else if(t.toplu_satis===undefined){
     t.toplu_satis = null;
   }
@@ -5507,6 +5534,52 @@ function copyTextToClipboard(text){
   });
 }
 
+function raporTarihi(){ return todayStr(0).split('-').reverse().join('.'); }
+// Günlük yorum Excel'i: sablon/gunluk-yorum.xlsx (merkezin gönderdiği düzen) günün verisiyle doldurulur.
+// Biçimler bozulmasın diye dosya baştan üretilmez, yalnızca hücre değerleri yazılır. Sarı alanlar formül olarak kalır.
+async function yorumExceliHazirla(){
+  await kutuphaneYukle('jszip');
+  const cevap = await fetch('sablon/gunluk-yorum.xlsx?v=' + APP_SURUM);
+  if(!cevap.ok) throw new Error('şablon okunamadı (' + cevap.status + ')');
+  const zip = await JSZip.loadAsync(await cevap.arrayBuffer()), yol = 'xl/worksheets/sheet1.xml';
+  let x = await zip.file(yol).async('string');
+  const t = getRecord(todayStr(0)) || {}, y = getRecord(todayStr(-1)) || {}, g = getRecord(todayStr(-7)) || {};
+  const say = v=> (v === undefined || v === null || v === '' || isNaN(v)) ? null : Number(v);
+  const kac = v=> String(v).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const hucre = (ref, v)=>{
+    if(v === null || v === undefined || v === '') return;
+    const re = new RegExp('<c r="' + ref + '"( s="\\d+")?[^>]*?(?:/>|>.*?</c>)');
+    if(!re.test(x)) throw new Error('şablonda ' + ref + ' yok');
+    x = x.replace(re, (m, st)=> '<c r="' + ref + '"' + (st || '') + (typeof v === 'number' ? '><v>' + v + '</v></c>' : ' t="inlineStr"><is><t xml:space="preserve">' + kac(v) + '</t></is></c>'));
+  };
+  const sayiYaDaYazi = v=> /^\s*\d+\s*$/.test(String(v === undefined || v === null ? '' : v)) ? Number(v) : v;
+  // Formülün sonucu da yazılır: telefonda ve WhatsApp önizlemesinde yüzdeler boş görünmesin.
+  const sonuc = (ref, v)=>{ x = x.replace(new RegExp('(<c r="' + ref + '"[^>]*)(><f>.*?</f>)(</c>)'), (m, a, f, z)=> v === null ? a + ' t="str"' + f + '<v></v>' + z : a + f + '<v>' + v + '</v>' + z); };
+  const mdo = r=>{ const v = mdoToNumber(r.mdo); return v === null ? null : Math.round(v * 100) / 10000; };
+  const gh = say(t.ciro_gecenhafta_aynigun) !== null ? say(t.ciro_gecenhafta_aynigun) : say(g.ciro);
+  const hedef = say(t.hedef) !== null ? say(t.hedef) : getGunlukHedef(), ciro = say(t.ciro), dun = say(y.ciro);
+  hucre('A1', 'MAĞAZA ADI / TARİH\n' + raporMagazaAdi() + ' · ' + raporTarihi());
+  hucre('B2', gh); hucre('B3', ciro); hucre('B5', dun); hucre('B6', ciro); hucre('B8', mdo(y)); hucre('B9', mdo(t)); hucre('B11', hedef);
+  const oran = (a, b)=> a === null || !b ? null : a / b - 1;
+  sonuc('C2', oran(ciro, gh)); sonuc('C5', oran(ciro, dun)); sonuc('C8', oran(mdo(t), mdo(y))); sonuc('C11', ciro === null || !hedef ? null : ciro / hedef);
+  hucre('B13', sayiYaDaYazi(t.yillik_izinli)); hucre('B14', sayiYaDaYazi(t.raporlu)); hucre('B15', say(t.iade));
+  [['B16', g], ['B17', y], ['B18', t]].forEach(([ref, r])=> hucre(ref, r.toplu_detay || fmtK(r.toplu_satis)));
+  [['B19','yildiz_urun_adet'],['B20','deterjan'],['B21','leke'],['B22','sivi_sabun'],['B23','mendil'],['B24','koli']].forEach(([ref, k])=> hucre(ref, say(t[k])));
+  const yorum = getYorumDraft().trim();
+  if(yorum){
+    hucre('B25', yorum);
+    const satir = yorum.split('\n').reduce((n, l)=> n + Math.max(1, Math.ceil(l.length / 32)), 0);
+    if(satir > 1) x = x.replace(/(<row r="25"[^>]*?) ht="[^"]*"/, '$1 ht="' + Math.min(400, satir * 15 + 2) + '" customHeight="1"');
+  }
+  zip.file(yol, x);
+  return zip.generateAsync({type:'blob', compression:'DEFLATE', mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+async function yorumExceliIndir(){
+  const url = URL.createObjectURL(await yorumExceliHazirla());
+  dosyaIndir(url, 'GÜNLÜK YORUM ' + raporTarihi() + '.xlsx');
+  setTimeout(()=> URL.revokeObjectURL(url), 10000);
+}
+
 function renderReportPanel(){
   const today = todayStr(0);
   const yest = todayStr(-1);
@@ -5522,11 +5595,9 @@ function renderReportPanel(){
   const gunlukHedef = (t.hedef !== undefined && t.hedef !== null) ? Number(t.hedef) : getGunlukHedef();
   const oran = (t.ciro && gunlukHedef) ? (t.ciro/gunlukHedef*100) : null;
 
-  const ghToplu = (function(){
-    const d = getNow(); d.setDate(d.getDate()-7);
-    const r = getRecord(dateStr(d));
-    return r ? r.toplu_satis : null;
-  })();
+  const ghKey = todayStr(-7), gh = getRecord(ghKey) || {};
+  // Toplu satışlar tek tek yazılır (ör. 16275/10000/5868 ya da 14k+11k); yazılmadıysa o günün toplamı görünür.
+  const topluYazi = r=> r.toplu_detay || fmtK(r.toplu_satis) || '';
 
   function pct(oldVal, newVal){
     if(oldVal===null||oldVal===undefined||newVal===null||newVal===undefined||!oldVal) return null;
@@ -5562,7 +5633,12 @@ function renderReportPanel(){
   panel.innerHTML = `
   ${kalanHtml}
   <div id="rtCaptureArea">
-  <table class="rt-table">
+  <table class="rt-table rt-excel">
+    <colgroup><col><col style="width:21%"><col style="width:21%"></colgroup>
+    <tr class="rt-ust">
+      <td class="rt-ad" colspan="2">MAĞAZA ADI / TARİH<br><span contenteditable="true" data-field="raporMagazaAdi" data-kind="TXT" title="Mağaza adını yazın">${escapeHtml(raporMagazaAdi())}</span> · ${raporTarihi()}</td>
+      <td class="rt-ad">FORMÜLLÜ ALAN</td>
+    </tr>
     <tr>
       <td class="rt-label">G.HAFTA CİRO</td>
       <td class="rt-grey" contenteditable="true" data-field="ciro_gecenhafta_aynigun" data-kind="NUM">${ghAyniGun!==undefined&&ghAyniGun!==null?fmtInt(ghAyniGun):''}</td>
@@ -5570,31 +5646,31 @@ function renderReportPanel(){
     </tr>
     <tr>
       <td class="rt-label">BU HAFTA CİRO</td>
-      <td class="rt-grey">${fmtInt(t.ciro)||'-'}</td>
+      <td class="rt-grey">${fmtInt(t.ciro)||''}</td>
     </tr>
 
     <tr><td class="rt-spacer" colspan="3"></td></tr>
 
     <tr>
       <td class="rt-label">DÜN CİRO</td>
-      <td class="rt-grey">${fmtInt(y.ciro)||'-'}</td>
+      <td class="rt-grey">${fmtInt(y.ciro)||''}</td>
       ${yellowCell(pCiroGun, 2)}
     </tr>
     <tr>
       <td class="rt-label">BUGÜN CİRO</td>
-      <td class="rt-grey">${fmtInt(t.ciro)||'-'}</td>
+      <td class="rt-grey">${fmtInt(t.ciro)||''}</td>
     </tr>
 
     <tr><td class="rt-spacer" colspan="3"></td></tr>
 
     <tr>
       <td class="rt-label">DÜN MDO</td>
-      <td class="rt-grey">${y.mdo||'-'}</td>
+      <td class="rt-grey">${y.mdo||''}</td>
       ${yellowCell(pMdo, 2)}
     </tr>
     <tr>
       <td class="rt-label">BUGÜN MDO</td>
-      <td class="rt-grey">${t.mdo||'-'}</td>
+      <td class="rt-grey">${t.mdo||''}</td>
     </tr>
 
     <tr><td class="rt-spacer" colspan="3"></td></tr>
@@ -5607,39 +5683,24 @@ function renderReportPanel(){
 
     <tr><td class="rt-spacer" colspan="3"></td></tr>
 
-    <tr><td class="rt-label" colspan="2">G.HAFTA AYNI GÜN TOPLU SATIŞ TUTARLARI</td><td class="rt-grey" style="border-left:none;">${fmtK(ghToplu)||'-'}</td></tr>
-    <tr><td class="rt-label" colspan="2">DÜN TOPLU SATIŞ TUTARLARI</td><td class="rt-grey" style="border-left:none;">${fmtK(y.toplu_satis)||'-'}</td></tr>
-    <tr><td class="rt-label" colspan="2">BUGÜN TOPLU SATIŞ TUTARLARI</td>
-      <td class="rt-grey" style="border-left:none;">${t.toplu_satis!==undefined&&t.toplu_satis!==null?fmtK(t.toplu_satis):'-'}</td>
-    </tr>
-    <tr><td class="rt-label rt-red" colspan="2">GÜNÜN YILDIZI ÜRÜN SATIŞ ADEDİ</td>
-      <td class="rt-grey" style="border-left:none;" contenteditable="true" data-field="yildiz_urun_adet" data-kind="NUM">${t.yildiz_urun_adet!==undefined&&t.yildiz_urun_adet!==null?fmtInt(t.yildiz_urun_adet):''}</td>
-    </tr>
-    <tr><td class="rt-label rt-red" colspan="2">DETERJAN SATIŞ ADEDİ</td>
-      <td class="rt-grey" style="border-left:none;" contenteditable="true" data-field="deterjan" data-kind="NUM">${t.deterjan!==undefined&&t.deterjan!==null?fmtInt(t.deterjan):''}</td>
-    </tr>
-    <tr><td class="rt-label rt-red" colspan="2">LEKE ÇIKARICI SATIŞ ADEDİ</td>
-      <td class="rt-grey" style="border-left:none;" contenteditable="true" data-field="leke" data-kind="NUM">${t.leke!==undefined&&t.leke!==null?fmtInt(t.leke):''}</td>
-    </tr>
-    <tr><td class="rt-label rt-red" colspan="2">SIVI SABUN &amp; DUŞ JELİ SATIŞ ADEDİ</td>
-      <td class="rt-grey" style="border-left:none;" contenteditable="true" data-field="sivi_sabun" data-kind="NUM">${t.sivi_sabun!==undefined&&t.sivi_sabun!==null?fmtInt(t.sivi_sabun):''}</td>
-    </tr>
-    <tr><td class="rt-label" colspan="2">TEMİZLİK MENDİLİ SATIŞ ADEDİ</td>
-      <td class="rt-grey" style="border-left:none;" contenteditable="true" data-field="mendil" data-kind="NUM">${t.mendil!==undefined&&t.mendil!==null?fmtInt(t.mendil):''}</td>
-    </tr>
-
-    <tr><td class="rt-spacer" colspan="3"></td></tr>
-
+    ${[['YILLIK İZİNLİ PERSONEL','yillik_izinli','TXT'],['RAPORLU PERSONEL','raporlu','TXT'],['İADE TUTARI','iade','NUM']].map(([ad, alan, tur])=> `<tr><td class="rt-label">${ad}</td>
+      <td class="rt-grey" contenteditable="true" data-field="${alan}" data-kind="${tur}">${t[alan]!==undefined&&t[alan]!==null?(tur==='NUM'?fmtInt(t[alan]):escapeHtml(t[alan])):''}</td><td class="rt-yellow"></td></tr>`).join('')}
+    ${[['G.HAFTA AYNI GÜN TOPLU SATIŞ TUTARLARI',ghKey,gh],['DÜN TOPLU SATIŞ TUTARLARI',yest,y],['BUGÜN TOPLU SATIŞ TUTARLARI',today,t]].map(([ad, gun, r])=> `<tr><td class="rt-label">${ad}</td>
+      <td class="rt-grey rt-toplu" colspan="2" contenteditable="true" data-field="toplu_detay" data-kind="TXT" data-gun="${gun}">${escapeHtml(topluYazi(r))}</td></tr>`).join('')}
+    ${[['GÜNÜN YILDIZI ÜRÜN SATIŞ ADEDİ','yildiz_urun_adet'],['DETERJAN SATIŞ ADEDİ','deterjan'],['LEKE ÇIKARICI SATIŞ ADEDİ','leke'],['SIVI SABUN &amp; DUŞ JELİ SATIŞ ADEDİ','sivi_sabun'],['TEMİZLİK MENDİLİ SATIŞ ADEDİ','mendil']].map(([ad, alan])=> `<tr><td class="rt-label rt-red">${ad}</td>
+      <td class="rt-grey" contenteditable="true" data-field="${alan}" data-kind="NUM">${t[alan]!==undefined&&t[alan]!==null?fmtInt(t[alan]):''}</td><td></td></tr>`).join('')}
     <tr>
       <td class="rt-label">GELEN KOLİ SAYISI</td>
       <td class="rt-grey" contenteditable="true" data-field="koli" data-kind="NUM">${t.koli!==undefined&&t.koli!==null?fmtInt(t.koli):''}</td>
-      <td></td>
+      <td class="rt-bosluk"></td>
     </tr>
+    <tr><td class="rt-label">GENEL YORUM</td><td class="rt-comment" colspan="2" id="rtYorum">${escapeHtml(getYorumDraft().trim())}</td></tr>
   </table>
   </div>
   <button class="send-btn" id="sendBtn">📷 Fotoğrafını Al</button>
+  <button class="send-btn" id="yorumXlsBtn">⬇ Yorum Excel'ini indir</button>
   <div class="msg-area">
-    <span class="msg-label">Yorum (mesaja eklenecek):</span>
+    <span class="msg-label">Yorum (mesaja ve tabloya eklenecek):</span>
     <textarea id="yorumBox" placeholder="Yorumunuzu buraya yazın..."></textarea>
     <button class="send-btn wp-btn" id="ikisiBtn">${TELEFON ? '📤 Görsel + mesajı gönder' : '📋 Mesajı kopyala + görseli indir'}</button>
   </div>
@@ -5730,17 +5791,20 @@ function renderReportPanel(){
         const oldValue = getGunlukHedef();
         const v = parseNumberInput(newText);
         if(v!==null){ setGunlukHedef(v); pushUndo({type:'hedef', oldValue}); }
+      } else if(field === 'raporMagazaAdi'){
+        setRaporMagazaAdi(newText);
       } else {
-        const rec = getRecord(today) || {date: today};
+        const gun = this.dataset.gun || today;
+        const rec = getRecord(gun) || {date: gun};
         const oldValue = rec[field] !== undefined ? rec[field] : null;
         const val = (kind==='TXT') ? ((newText===''||newText==='-')?null:newText) : parseNumberInput(newText);
         rec[field] = val;
-        setRecord(today, rec);
-        pushUndo({type:'cell', date: today, field, oldValue});
+        setRecord(gun, rec);
+        pushUndo({type:'cell', date: gun, field, oldValue});
       }
-      setStatus(field + ' güncellendi.');
+      setStatus('Kaydedildi.');
       renderReportPanel();
-      flashSelector(`#reportPanel [data-field="${field}"]`);
+      flashSelector(`#reportPanel [data-field="${field}"]` + (this.dataset.gun ? `[data-gun="${this.dataset.gun}"]` : ''));
     });
   });
 
@@ -5772,10 +5836,18 @@ function renderReportPanel(){
     });
   }
 
+  const xlsBtn = document.getElementById('yorumXlsBtn');
+  if(xlsBtn) xlsBtn.addEventListener('click', async ()=>{
+    xlsBtn.disabled = true;
+    try{ await yorumExceliIndir(); setStatus('Yorum Excel\'i indirildi.'); }
+    catch(e){ setStatus('Excel hazırlanamadı: ' + e.message, true); }
+    xlsBtn.disabled = false;
+  });
+
   const yorumBox = document.getElementById('yorumBox');
   if(yorumBox){
     yorumBox.value = getYorumDraft();
-    yorumBox.addEventListener('input', function(){ setYorumDraft(this.value); });
+    yorumBox.addEventListener('input', function(){ setYorumDraft(this.value); const c = document.getElementById('rtYorum'); if(c) c.textContent = this.value.trim(); });
   }
 
   // Bilgisayarda tek tıkla: mesaj panoya kopyalanır, RT görseli bilgisayara iner.
@@ -6874,10 +6946,13 @@ const MR_KILAVUZ = `
 <li><b>RT tablosu:</b>
   <ul>
   <li>Bugün, dün ve geçen hafta aynı günün ciro, MDO ve toplu satışını yan yana gösterir.</li>
-  <li>Kendiliğinden dolmayan alanlar elle yazılır: günlük hedef, günün yıldızı ürün, deterjan, leke çıkarıcı, sıvı sabun & duş jeli, temizlik mendili satış adetleri ve gelen koli sayısı.</li>
+  <li>Üstteki mağaza adına tıklayıp bir kez yazın, sonra hatırlanır.</li>
+  <li>Toplu satışlar tek tek yazılabilir (ör. 16275/10000/5868); Veri Ekle ile gelen büyük faturalar kendiliğinden dolar, yoksa günün toplamı görünür. Bugün yazılan yarın "Dün", haftaya "G.Hafta" satırına kendiliğinden gelir.</li>
+  <li>Kendiliğinden dolmayan alanlar elle yazılır: yıllık izinli ve raporlu personel, iade tutarı, günlük hedef, günün yıldızı ürün, deterjan, leke çıkarıcı, sıvı sabun & duş jeli, temizlik mendili satış adetleri ve gelen koli sayısı.</li>
   </ul></li>
 <li><b>📷 Fotoğrafını Al:</b> RT tablosunun görselini hazırlar.</li>
-<li><b>Yorum kutusu:</b> buraya yazılan, mesajın "Yorum" kısmına eklenir.</li>
+<li><b>⬇ Yorum Excel'ini indir:</b> aynı tabloyu merkezin yeni Günlük Yorum Excel düzeninde, formülleriyle indirir.</li>
+<li><b>Yorum kutusu:</b> buraya yazılan, mesajın "Yorum" kısmına ve tablodaki Genel Yorum satırına eklenir.</li>
 <li><b>📋 Mesajı kopyala + görseli indir</b> (bilgisayar): tek tıkla hazır mesaj panoya kopyalanır ve RT görseli bilgisayara iner. WhatsApp Web'te Ctrl+V ile mesajı yapıştırın, görseli ataçla yükleyin.
   <ul>
   <li>Mesaj bugünü dünle karşılaştırır: ciro, MDO, MGS, FBÜ, FBS artış/düşüş yüzdeleri ve toplu satış.</li>
