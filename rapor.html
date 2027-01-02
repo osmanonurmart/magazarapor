@@ -457,6 +457,20 @@ if(!document.documentElement.classList.contains('tel')){
     width:100%; min-height:80px; margin-top:10px; padding:9px 10px; border-radius:8px; border:1px solid #ddd;
     font-family:inherit; font-size:.85rem; resize:vertical; -webkit-text-size-adjust:100%; text-size-adjust:100%;
   }
+  .tr-foto-btn:disabled{ opacity:.45; cursor:default; }
+  .kolaj-ov{ position:fixed; inset:0; z-index:8600; background:rgba(20,16,10,.6); display:flex; align-items:center; justify-content:center; padding:16px; }
+  .kolaj-pen{ background:#fff; border-radius:14px; width:100%; max-width:560px; max-height:94vh; max-height:94dvh; display:flex; flex-direction:column; gap:10px; padding:14px 16px; box-sizing:border-box; }
+  .kolaj-ust{ display:flex; justify-content:space-between; align-items:baseline; } .kolaj-say, .kolaj-ipucu{ font-size:.76rem; color:#666; }
+  .kolaj-on{ flex:1 1 auto; height:46vh; min-height:140px; background:#efece6; border-radius:10px; display:flex; align-items:center; justify-content:center; padding:8px; box-sizing:border-box; container-type:size; }
+  .kolaj-tuval{ position:relative; background:#fff; width:min(100cqw, 100cqh * var(--o)); box-shadow:0 2px 10px rgba(0,0,0,.2); }
+  .kolaj-tuval img{ position:absolute; display:block; } .kolaj-bos{ color:#777; font-size:.86rem; }
+  .kolaj-duzen{ display:flex; gap:6px; } .kolaj-duzen .nt-dug{ flex:1; padding-left:6px; padding-right:6px; }
+  .kolaj-sec{ display:flex; gap:8px; overflow-x:auto; padding:2px 2px 6px; flex:none; }
+  .kolaj-sec button{ position:relative; flex:none; width:64px; height:64px; border:2px solid #ddd6cb; border-radius:9px; padding:0; overflow:hidden; cursor:pointer; background:none; }
+  .kolaj-sec img{ width:100%; height:100%; object-fit:cover; display:block; opacity:.5; } .kolaj-sec .on{ border-color:#2e7d32; } .kolaj-sec .on img{ opacity:1; }
+  .kolaj-sec span:not(:empty){ position:absolute; top:3px; left:3px; min-width:20px; height:20px; line-height:20px; border-radius:10px; background:#2e7d32; color:#fff; font-size:.72rem; font-weight:700; text-align:center; }
+  .kolaj-alt{ display:flex; justify-content:flex-end; gap:8px; } .kolaj-alt .nt-dug{ min-height:42px; padding:0 18px; } .kolaj-alt .nt-dug:disabled{ opacity:.45; }
+  .kolaj-ayir{ position:absolute; left:3px; right:3px; bottom:3px; border:0; border-radius:7px; background:rgba(0,0,0,.68); color:#fff; font:600 .68rem inherit; font-family:inherit; padding:6px 2px; cursor:pointer; z-index:1; }
   .tr-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:10px; }
   .btn.tr-big{ padding:9px 18px; font-size:.82rem; }
   .btn.tr-go{ background:var(--accent); }
@@ -1609,6 +1623,7 @@ if(!document.documentElement.classList.contains('tel')){
       <div class="tr-foto-row">
         <button class="tr-foto-btn" id="trCekBtn" type="button" onclick="trKameraAc()">📷 Fotoğraf çek</button>
         <button class="tr-foto-btn" type="button" onclick="trGaleriAc()">🖼️ Galeriden ekle</button>
+        <button class="tr-foto-btn" id="trKolajBtn" type="button" onclick="kolajAc()">🧩 Kolaj yap</button>
       </div>
       <div class="tr-actions">
         <button class="btn tr-big" type="button" onclick="trTemizle()">Temizle</button>
@@ -1635,7 +1650,7 @@ if(!document.documentElement.classList.contains('tel')){
 
 // Uygulama sürümü: her güncellemede bir artırılır. Sürüm rozetine tıklayınca
 // sunucudaki sayfanın sürümüyle karşılaştırılır, yenisi varsa sayfa yenilenir.
-const APP_SURUM = 132;
+const APP_SURUM = 133;
 
 // ==================== ARAYÜZ: pencere, onay, bildirim ====================
 // Tarayıcının alert/confirm/prompt pencereleri yerine uygulamaya ait pencereler.
@@ -6028,6 +6043,7 @@ try{ history.replaceState(Object.assign({}, history.state || {}, {tab:'rapor'}),
 window.addEventListener('popstate', e=>{
   if(document.getElementById('trOnizle')){ trOnizleKapat(false); return; }
   if(ntAcik){ ntKapat(true); return; }
+  if(kolaj){ kolajKapat(false); return; }
   const st = e.state;
   if(!st || !st.tab) return;
   tabPop = true;
@@ -7016,6 +7032,7 @@ const MR_KILAVUZ = `
 <ol>
 <li><b>📷 Fotoğraf çek</b>'e basın; kamera açılır.</li>
 <li>Fotoğrafları art arda çekin (en fazla 25). Araya soru girmez.</li>
+<li><b>🧩 Kolaj yap:</b> 2–9 fotoğrafı kırpmadan tek fotoğrafta birleştirir (ızgara, yan yana, alt alta). Kamerada sol alttaki son fotoğrafa dokununca da çıkar. Göndermeden önce <b>Ayır</b> ile geri açılabilir.</li>
 <li>Beğenmediğiniz fotoğrafın alttaki küçük resmine dokunun; silinir, yerine yenisini çekin.</li>
 <li>Deklanşörün yanındaki <b>📤 Gönder</b>'e basın. Tek fotoğraf çektiyseniz hemen, beş tane çekecekseniz en sonda basarsınız.</li>
 <li>Galerideki fotoğraflar <b>🖼️ Galeriden ekle</b> ile eklenip <b>Gönder</b>'le gönderilir.</li>
@@ -7696,6 +7713,7 @@ function renderTrSlotlar(){
       trFotolar.splice(i, 1);
       renderTrSlotlar();
     });
+    kolajAyirDugmesi(slot, foto, i);
     holder.appendChild(slot);
   });
   if(trFotolar.length < TR_MAX_FOTO){
@@ -7705,6 +7723,7 @@ function renderTrSlotlar(){
     ekle.addEventListener('click', trFotoEkleTikla);
     holder.appendChild(ekle);
   }
+  document.getElementById('trKolajBtn').disabled = trFotolar.length < 2;
   const btn = document.getElementById('trGonderBtn');
   btn.textContent = '📤 Gönder (' + trFotolar.length + '/' + TR_MAX_FOTO + ')';
 }
@@ -7747,6 +7766,125 @@ function trTemizle(){
   setTransferDurum('');
 }
 
+// ---------- Kolaj ----------
+// Seçilen fotoğraflar kırpılmadan tek fotoğrafta birleşir: her satırdaki fotoğraflar aynı boya getirilir, satır genişliği dolar.
+// Kaynaklar kolajın içinde saklanır; göndermeden önce "Ayır" ile geri açılabilir.
+const KOLAJ_MAX = 9, KOLAJ_ALAN = 12e6;   // 12 MP: iPhone'un tuval sınırının (16,7 MP) altında
+let kolaj = null;   // {ov, sec:[trFotolar sırası], duzen, oran:[], mesgul}
+const KOLAJ_DUZEN = [['izgara','▦ Izgara'],['yatay','◫ Yan yana'],['dikey','⊟ Alt alta']];
+// oranlar: genişlik/yükseklik. Dönen kutular birim genişliğe (1) göre {x,y,w,h}, h: toplam yükseklik.
+function kolajYerlesim(oranlar, duzen){
+  const n = oranlar.length, ort = oranlar.reduce((a, b)=> a + b, 0) / n;
+  // Izgara: satır sayısı, kolaj kareye en yakın çıkacak biçimde seçilir.
+  const say = duzen === 'yatay' ? 1 : duzen === 'dikey' ? n : Math.min(n, Math.max(1, Math.round(Math.sqrt(n * ort))));
+  const bosluk = .008, kutular = [];
+  let k = 0, y = 0;
+  for(let s = 0; s < say; s++){
+    const adet = Math.floor(n / say) + (s >= say - n % say ? 1 : 0), L = oranlar.slice(k, k + adet);
+    const h = (1 - bosluk * (adet - 1)) / L.reduce((a, b)=> a + b, 0);
+    let x = 0;
+    L.forEach(o=>{ kutular.push({x, y, w: o * h, h}); x += o * h + bosluk; });
+    k += adet; y += h + (s < say - 1 ? bosluk : 0);
+  }
+  return {kutular, h: y};
+}
+function kolajResim(src){
+  return new Promise((ok, no)=>{ const i = new Image(); i.onload = ()=> ok(i); i.onerror = ()=> no(new Error('Fotoğraf açılamadı')); i.src = src; });
+}
+async function kolajAc(){
+  if(kolaj) return;
+  if(trFotolar.length < 2){ setTransferDurum('Kolaj için en az 2 fotoğraf ekleyin.', true); return; }
+  const ov = document.createElement('div');
+  ov.className = 'kolaj-ov';
+  ov.innerHTML = '<div class="kolaj-pen" role="dialog" aria-label="Kolaj yap"><div class="kolaj-ust"><b>🧩 Kolaj yap</b><span class="kolaj-say"></span></div>'
+    + '<div class="kolaj-on"></div>'
+    + '<div class="kolaj-duzen">' + KOLAJ_DUZEN.map(([k, ad])=> '<button type="button" class="nt-dug" data-d="' + k + '">' + ad + '</button>').join('') + '</div>'
+    + '<div class="kolaj-ipucu">Kolaja girecek fotoğraflara dokunun. Numara, kolajdaki sırasıdır.</div><div class="kolaj-sec"></div>'
+    + '<div class="kolaj-alt"><button type="button" class="nt-dug" data-k="vazgec">Vazgeç</button><button type="button" class="nt-dug koyu" data-k="yap"></button></div></div>';
+  const ben = kolaj = {ov, sec: trFotolar.map((f, i)=> i).slice(0, KOLAJ_MAX), duzen:'izgara', oran:[], mesgul:false};
+  document.body.appendChild(ov);
+  try{ history.pushState(Object.assign({}, history.state || {}, {tab: aktifTab, kolaj: 1}), ''); }catch(e){}
+  ov.addEventListener('click', e=>{
+    if(ben.mesgul) return;
+    if(e.target === ov){ kolajKapat(true); return; }
+    const d = e.target.closest('[data-d]'), f = e.target.closest('[data-f]'), k = e.target.closest('[data-k]');
+    if(d){ ben.duzen = d.dataset.d; kolajCiz(); }
+    else if(f){
+      const i = +f.dataset.f, yer = ben.sec.indexOf(i);
+      if(yer >= 0) ben.sec.splice(yer, 1);
+      else if(ben.sec.length >= KOLAJ_MAX){ kolajUyari('Bir kolajda en fazla ' + KOLAJ_MAX + ' fotoğraf olur. Önce birini çıkarın.'); return; }
+      else ben.sec.push(i);
+      kolajCiz();
+    }
+    else if(k) k.dataset.k === 'yap' ? kolajYap() : kolajKapat(true);
+  });
+  try{ ben.oran = await Promise.all(trFotolar.map(async f=>{ const i = await kolajResim(f.thumb); return i.naturalWidth / i.naturalHeight; })); }
+  catch(e){ setTransferDurum(e.message, true); if(kolaj === ben) kolajKapat(true); return; }
+  if(kolaj === ben) kolajCiz();
+}
+function kolajCiz(){
+  const o = kolaj, q = x=> o.ov.querySelector(x), n = o.sec.length;
+  q('.kolaj-say').textContent = n + ' fotoğraf seçili';
+  o.ov.querySelectorAll('[data-d]').forEach(b=>{ b.classList.toggle('koyu', b.dataset.d === o.duzen); b.setAttribute('aria-pressed', b.dataset.d === o.duzen); });
+  const on = q('.kolaj-on');
+  if(n < 2) on.innerHTML = '<div class="kolaj-bos">En az 2 fotoğraf seçin.</div>';
+  else {
+    const y = kolajYerlesim(o.sec.map(i=> o.oran[i]), o.duzen);
+    on.innerHTML = '<div class="kolaj-tuval" style="aspect-ratio:1/' + y.h + ';--o:' + (1 / y.h) + '">' + y.kutular.map((k, i)=> '<img alt="" data-s="' + i + '" style="left:' + k.x * 100 + '%;top:' + k.y / y.h * 100 + '%;width:' + k.w * 100 + '%;height:' + k.h / y.h * 100 + '%">').join('') + '</div>';
+    on.querySelectorAll('img').forEach((im, i)=>{ im.src = trFotolar[o.sec[i]].thumb; });
+  }
+  const sec = q('.kolaj-sec');
+  if(!sec.children.length) trFotolar.forEach((f, i)=>{ const b = document.createElement('button'); b.type = 'button'; b.dataset.f = i; b.innerHTML = '<img alt="Fotoğraf ' + (i + 1) + '"><span></span>'; b.firstChild.src = f.thumb; sec.appendChild(b); });
+  [...sec.children].forEach((b, i)=>{ const s = o.sec.indexOf(i); b.classList.toggle('on', s >= 0); b.setAttribute('aria-pressed', s >= 0); b.lastChild.textContent = s >= 0 ? s + 1 : ''; });
+  const yap = q('[data-k=yap]');
+  yap.disabled = n < 2 || o.mesgul;
+  yap.textContent = o.mesgul ? 'Hazırlanıyor…' : 'Kolajı oluştur';
+}
+async function kolajYap(){
+  const o = kolaj;
+  if(!o || o.mesgul || o.sec.length < 2) return;
+  o.mesgul = true; kolajCiz();
+  try{
+    const kaynak = o.sec.map(i=> trFotolar[i]), y = kolajYerlesim(o.sec.map(i=> o.oran[i]), o.duzen);
+    // En uzun kenar ve toplam alan sınırının izin verdiği en büyük boy.
+    const gen = Math.floor(Math.min(FOTO_MAX_KENAR, FOTO_MAX_KENAR / y.h, Math.sqrt(KOLAJ_ALAN / y.h)));
+    const c = document.createElement('canvas');
+    c.width = gen; c.height = Math.max(1, Math.round(gen * y.h));
+    const x = c.getContext('2d');
+    x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = 'high';
+    // Fotoğraflar sırayla açılır: hepsi birden açılınca telefonun belleği yetmeyebilir.
+    for(let i = 0; i < kaynak.length; i++){ const im = await kolajResim(kaynak[i].full), k = y.kutular[i]; x.drawImage(im, k.x * gen, k.y * gen, k.w * gen, k.h * gen); im.src = ''; }
+    const foto = kaynaktanFoto(c, c.width, c.height);
+    c.width = c.height = 0;
+    if(kolaj !== o) return;
+    foto.kaynak = kaynak;
+    const ilk = Math.min(...o.sec), cikan = new Set(o.sec);
+    trFotolar = trFotolar.map((f, i)=> i === ilk ? foto : f).filter((f, i)=> i === ilk || !cikan.has(i));
+    kolajKapat(true);
+    renderTrSlotlar(); renderKamera();
+    uiBildirim(kaynak.length + ' fotoğraf tek kolajda birleşti', 'basari', 2500);
+  }catch(e){ o.mesgul = false; if(kolaj === o){ kolajCiz(); kolajUyari('Kolaj yapılamadı: ' + e.message); } }
+}
+function kolajUyari(m){ const e = kolaj && kolaj.ov.querySelector('.kolaj-ipucu'); if(e){ e.textContent = m; e.style.color = '#b3261e'; } }
+function kolajKapat(geriDe){
+  if(!kolaj) return;
+  kolaj.ov.remove(); kolaj = null;
+  if(geriDe && history.state && history.state.kolaj) history.back();
+}
+function kolajAyirDugmesi(kap, foto, i){
+  if(!foto.kaynak) return;
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'kolaj-ayir'; b.textContent = '🧩 Ayır'; b.title = 'Kolajı ' + foto.kaynak.length + ' fotoğrafa geri ayır';
+  b.addEventListener('click', e=>{
+    e.stopPropagation();
+    if(trFotolar.length - 1 + foto.kaynak.length > TR_MAX_FOTO){ uiBildirim('Ayırınca ' + TR_MAX_FOTO + ' fotoğraf sınırı aşılıyor. Önce birkaç fotoğraf silin.', 'hata'); return; }
+    trFotolar.splice(i, 1, ...foto.kaynak);
+    renderTrSlotlar(); renderKamera();
+  });
+  kap.appendChild(b);
+}
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape' && kolaj && !kolaj.mesgul){ e.preventDefault(); kolajKapat(true); } });
+
 // ---------- Uygulama içi kamera ----------
 // Fotoğraflar art arda çekilir; deklanşörün yanındaki Gönder ile istenen anda gönderilir.
 // Alttaki küçük resme dokununca o fotoğraf silinir.
@@ -7785,7 +7923,7 @@ async function trKameraAc(){
         '<button class="kam-gonder" type="button" data-act="gonder" title="Gönder"><span class="kg-ikon">📤</span><span class="kg-n"></span></button>' +
       '</div>' +
     '</div>' +
-    '<div class="kam-galeri" hidden><div class="kgal-ust"><b>Çekilen fotoğraflar</b><button type="button" class="kgal-kapat">Kapat</button></div><div class="kgal-izgara"></div></div>';
+    '<div class="kam-galeri" hidden><div class="kgal-ust"><b>Çekilen fotoğraflar</b><span><button type="button" class="kgal-kapat kgal-kolaj">🧩 Kolaj yap</button> <button type="button" class="kgal-kapat" data-k="kapat">Kapat</button></span></div><div class="kgal-izgara"></div></div>';
   document.body.appendChild(ov);
   const video = ov.querySelector('video');
   video.srcObject = stream;
@@ -7794,7 +7932,8 @@ async function trKameraAc(){
   ov.querySelector('.kam-kapat').addEventListener('click', kameraKapat);
   ov.querySelector('.kam-isik').addEventListener('click', kamIsik);
   ov.querySelector('.kam-son').addEventListener('click', ()=>{ if(trFotolar.length){ ov.querySelector('.kam-galeri').hidden = false; renderKamera(); } });
-  ov.querySelector('.kgal-kapat').addEventListener('click', ()=>{ ov.querySelector('.kam-galeri').hidden = true; });
+  ov.querySelector('.kgal-kapat[data-k]').addEventListener('click', ()=>{ ov.querySelector('.kam-galeri').hidden = true; });
+  ov.querySelector('.kgal-kolaj').addEventListener('click', kolajAc);
   kamZoomHazirla();
   ov.querySelector('.kam-deklansor').addEventListener('click', kameraCek);
   ov.querySelector('[data-act="gonder"]').addEventListener('click', ()=>{
@@ -7834,6 +7973,7 @@ function renderKamera(){
   son.querySelector('.kam-sayi').textContent = n;
   const gal = ov.querySelector('.kam-galeri');
   if(!n) gal.hidden = true;
+  gal.querySelector('.kgal-kolaj').hidden = n < 2;
   if(!gal.hidden){
     const iz = gal.querySelector('.kgal-izgara');
     iz.innerHTML = '';
@@ -7843,6 +7983,7 @@ function renderKamera(){
       k.innerHTML = '<img alt=""><span class="kgal-no">' + (i + 1) + '</span><button type="button" class="kgal-sil" title="Sil">✕</button>';
       k.querySelector('img').src = f.thumb;
       k.querySelector('.kgal-sil').addEventListener('click', ()=>{ trFotolar.splice(i, 1); renderTrSlotlar(); renderKamera(); });
+      kolajAyirDugmesi(k, f, i);
       iz.appendChild(k);
     });
   }
