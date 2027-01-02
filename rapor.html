@@ -368,6 +368,14 @@ if(!document.documentElement.classList.contains('tel')){
   .nt-pen-ust{ display:flex; align-items:center; gap:8px; padding:12px 14px 4px 18px; }
   .nt-pen input[type=text], .nt-pen textarea, .nt-eti{ border:0; outline:0; background:transparent; font:inherit; color:#1f1f1f; }
   .nt-pb{ flex:1; min-width:0; font-weight:700 !important; font-size:1.1rem !important; }
+  .nt-kf{ display:grid; gap:3px; margin:-12px -14px 10px; border-radius:9px 9px 0 0; overflow:hidden; } .nt-kf.n2{ grid-template-columns:1fr 1fr; } .nt-kf.n3{ grid-template-columns:repeat(3, 1fr); }
+  .nt-kf span{ position:relative; display:block; aspect-ratio:1; background:rgba(0,0,0,.06); } .nt-kf img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; display:block; }
+  .nt-kf b{ position:absolute; inset:0; display:flex; align-items:center; justify-content:center; background:rgba(0,0,0,.5); color:#fff; font-size:1rem; }
+  .nt-pf{ display:flex; gap:8px; overflow-x:auto; padding:6px 18px; flex:none; } .nt-pf:empty{ display:none; }
+  .nt-pfo{ position:relative; flex:none; width:104px; height:104px; border-radius:9px; overflow:hidden; background:rgba(0,0,0,.07); } .nt-pfo.bekle{ display:flex; align-items:center; justify-content:center; font-size:.72rem; color:#444; }
+  .nt-pfo button{ border:0; padding:0; cursor:pointer; background:none; } .nt-pfo [data-fa]{ width:100%; height:100%; display:block; } .nt-pfo img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .nt-pfo .nt-pfs{ position:absolute; top:3px; right:3px; width:30px; height:30px; border-radius:50%; background:rgba(0,0,0,.62); color:#fff; font-size:.8rem; }
+  .nt-isik .sh-isik-ust{ align-items:center; } .nt-isik .sh-isik-ust span{ color:#fff; font-size:.84rem; } .nt-yon{ position:absolute; left:8px; top:50%; margin-top:-24px; width:48px; height:48px; border:0; border-radius:50%; background:rgba(0,0,0,.5); color:#fff; font-size:1.7rem; line-height:1; cursor:pointer; } .nt-yon.ileri{ left:auto; right:8px; }
   .nt-pen-govde{ flex:1; overflow:auto; padding:4px 18px; min-height:120px; }
   .nt-pm{ width:100%; box-sizing:border-box; min-height:120px; resize:none; font-size:16px !important; line-height:1.5; overflow:hidden; }
   .nt-sat{ display:flex; gap:9px; align-items:flex-start; padding:3px 0; } .nt-sat>input{ margin-top:6px; }
@@ -383,6 +391,7 @@ if(!document.documentElement.classList.contains('tel')){
   .nt-serit button{ border:0; background:none; color:#ffd08a; font:inherit; font-weight:700; cursor:pointer; padding:4px; }
   html.tel .nt-serit{ bottom:calc(84px + env(safe-area-inset-bottom)); }
   html.tel .nt-sutunlar{ gap:8px; } html.tel .nt-kart{ padding:10px 11px 6px; margin-bottom:8px; } html.tel .nt-isler{ display:none; }
+  html.tel .nt-kf{ margin:-10px -11px 10px; }
   html.tel .nt-sutunlar.liste .nt-isler, html.tel .nt-kart.cop .nt-isler{ display:flex; opacity:1; }
   html.tel .nt-cipler{ flex-wrap:nowrap; overflow-x:auto; }
   html.tel .nt-ov{ padding:0; } html.tel .nt-pen{ max-width:none; height:100%; max-height:none; border-radius:0; padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); box-sizing:border-box; }
@@ -1587,7 +1596,7 @@ if(!document.documentElement.classList.contains('tel')){
   <div class="sayfa-baslik"><h2>Notlar</h2><span id="ntAlt"></span></div>
   <div class="nt-arac"><input type="search" id="ntAra" placeholder="Notlarda ara" aria-label="Notlarda ara" autocomplete="off"><button type="button" class="nt-dug" id="ntGor"></button></div>
   <div class="nt-cipler" id="ntCipler"></div>
-  <div class="nt-yeni" id="ntYeniKutu"><button type="button" class="nt-yeni-not" onclick="ntAc(null, 'metin')">Not al…</button><button type="button" class="nt-dug" onclick="ntAc(null, 'liste')">☑ Yeni liste</button></div>
+  <div class="nt-yeni" id="ntYeniKutu"><button type="button" class="nt-yeni-not" onclick="ntAc(null, 'metin')">Not al…</button><button type="button" class="nt-dug" onclick="ntAc(null, 'liste')">☑ Yeni liste</button><button type="button" class="nt-dug" onclick="ntAc(null, 'metin'); if(ntAcik) ntAcik.fotoSec(false)" aria-label="Fotoğraflı not" title="Fotoğraflı not">🖼️</button></div>
   <div class="nt-cop-bilgi" id="ntCopBilgi" style="display:none;">Çöpteki notlar siz boşaltana kadar durur. <button type="button" class="nt-dug" onclick="ntCopBosalt()">🗑 Çöpü boşalt</button></div>
   <div id="ntIzgara"></div>
 </div>
@@ -1657,7 +1666,7 @@ if(!document.documentElement.classList.contains('tel')){
 
 // Uygulama sürümü: her güncellemede bir artırılır. Sürüm rozetine tıklayınca
 // sunucudaki sayfanın sürümüyle karşılaştırılır, yenisi varsa sayfa yenilenir.
-const APP_SURUM = 134;
+const APP_SURUM = 135;
 
 // ==================== ARAYÜZ: pencere, onay, bildirim ====================
 // Tarayıcının alert/confirm/prompt pencereleri yerine uygulamaya ait pencereler.
@@ -6049,6 +6058,7 @@ let aktifTab = 'rapor', tabPop = false;
 try{ history.replaceState(Object.assign({}, history.state || {}, {tab:'rapor'}), ''); }catch(e){}
 window.addEventListener('popstate', e=>{
   if(document.getElementById('trOnizle')){ trOnizleKapat(false); return; }
+  if(ntFotoAcik){ ntFotoAcik.kapat(); return; }
   if(ntAcik){ ntKapat(true); return; }
   if(kolaj){ kolajKapat(false); return; }
   const st = e.state;
@@ -7028,6 +7038,7 @@ const MR_KILAVUZ = `
 <li><b>Notlar</b> artık Veri'nin yanındaki kendi sekmesinde: not ve yapılacaklar listesi, renk, etiket, sabitleme, arama, arşiv ve çöp. Yazdıkça kaydedilir; yalnızca o mağazaya özeldir.
   <ul>
   <li>"Not al..." kutusuna yazınca not eklenir.</li>
+  <li><b>Fotoğraf:</b> nota en fazla 10 fotoğraf eklenir (telefonda 📷 Çek ya da 🖼️ Fotoğraf; bilgisayarda seçerek, sürükleyerek ya da Ctrl+V ile). Dokununca büyür ve indirilir.</li>
   <li>Bir nota tıklayınca düzenlenir; rengi değiştirilebilir, 📌 ile en üste sabitlenebilir, silinebilir.</li>
   </ul></li>
 </ul>
@@ -7265,7 +7276,10 @@ function hafizaListeyeDon(){
 
 // ==================== NOTLAR ====================
 // Mağaza notları: stores/{m}/notlar/{id} = {baslik, metin, renk, sabit, olusturma, guncelleme, yazan,
-//   tur:'liste', ogeler:[{m:'metin', t:tamam}], etiketler:[...], arsiv, cop, copZaman}
+//   tur:'liste', ogeler:[{m:'metin', t:tamam}], etiketler:[...], arsiv, cop, copZaman,
+//   fotolar:[{id, k:küçük resim (dataURL), o:en/boy, p:parça sayısı}]}
+// Fotoğrafın büyük hali stores/{m}/notFotolar/{id}_{parça} belgelerinde durur; yalnızca fotoğrafa dokununca okunur.
+// Yalnız fotoğraflı notun metnine NT_FOTO_IM yazılır: eski sürümü açık kalan cihaz notu boş sanıp silmesin.
 // Listelerde metin alanına düz yazı kopyası da yazılır: eski sürümü açık kalan cihaz notu boş sanıp silmesin, arama da çalışsın.
 // Eski tek parça not defteri (settings/notlar) varsa ilk açılışta bir nota dönüştürülür.
 const NT_RENKLER = ['#ffffff','#faafa8','#f39f76','#fff8b8','#e2f6d3','#b4ddd3','#d4e4ed','#aeccdc','#d3bfdb','#f6e2dd','#e9e3d4','#efeff1'];
@@ -7277,6 +7291,20 @@ const ntEl = id=> document.getElementById(id);
 const ntListeMi = n=> n.tur === 'liste';
 const ntEtiketleri = n=> Array.isArray(n.etiketler) ? n.etiketler : [];
 const ntOgeler = n=> Array.isArray(n.ogeler) ? n.ogeler : [];
+const NT_MAX_FOTO = 10, NT_FOTO_IM = '📷';
+const ntFotolar = n=> (Array.isArray(n.fotolar) ? n.fotolar : []).filter(f=> f && f.id && /^data:image\/[a-z]+;base64,[A-Za-z0-9+/=]+$/.test(f.k || ''));
+const ntMetin = n=> (n.metin === NT_FOTO_IM && ntFotolar(n).length) ? '' : (n.metin || '');
+const ntFotoKol = key=> magazaRef(key).collection('notFotolar');
+function ntFotoSil(key, L){ L.forEach(f=>{ for(let i = 0; i < (f.p || 1); i++) ntFotoKol(key).doc(f.id + '_' + i).delete().catch(()=>{}); }); }
+async function ntFotoHazirla(file){
+  const im = await resmiAc(file), g = im.naturalWidth, y = im.naturalHeight;
+  let kenar = 2400, full = resmiKucult(im, g, y, kenar, .85);
+  while(full.length > FOTO_PARCA * 2 && kenar > 1200){ kenar = Math.round(kenar * .85); full = resmiKucult(im, g, y, kenar, .82); }
+  // Küçük resimler notun içinde durur; 10 tanesi belge sınırına (1 MB) sığmalı.
+  let k = resmiKucult(im, g, y, 420, .65);
+  if(k.length > 55000) k = resmiKucult(im, g, y, 260, .6);
+  return {full, k, o: Math.round(g / y * 1000) / 1000};
+}
 const ntDuz = L=> L.map(o=> (o.t ? '☑ ' : '☐ ') + o.m).join('\n');
 function ntHata(e){ uiBildirim('Not kaydedilemedi: ' + (e && e.message || e), 'hata'); }
 
@@ -7335,9 +7363,11 @@ function ntKartHtml(n){
     const oge = x=> '<label class="nt-oge' + (x.o.t ? ' bitti' : '') + '"><input type="checkbox" data-oge="' + x.i + '"' + (x.o.t ? ' checked' : '') + (cop ? ' disabled' : '') + '><span>' + e(x.o.m) + '</span></label>';
     govde = '<div class="nt-ogeler">' + acik.slice(0, 12).map(oge).join('') + (acik.length > 12 ? '<div class="nt-fazla">+ ' + (acik.length - 12) + ' madde daha</div>' : '')
       + (bitti.length ? '<div class="nt-fazla">✓ ' + bitti.length + ' tamamlandı</div>' : '') + '</div>';
-  } else if(n.metin) govde = '<div class="nt-metin">' + e(n.metin) + '</div>';
+  } else if(ntMetin(n)) govde = '<div class="nt-metin">' + e(ntMetin(n)) + '</div>';
+  const F = ntFotolar(n), G = F.slice(0, F.length > 3 ? 3 : F.length);
+  const foto = !F.length ? '' : '<div class="nt-kf n' + G.length + '">' + G.map((f, i)=> '<span' + (G.length === 1 ? ' style="aspect-ratio:' + Math.min(2.2, Math.max(.75, +f.o || 1)) + '"' : '') + '><img alt="Fotoğraf" src="' + e(f.k) + '">' + (i === 2 && F.length > 3 ? '<b>+' + (F.length - 3) + '</b>' : '') + '</span>').join('') + '</div>';
   const d = (k, ad, ik)=> '<button type="button" class="nt-ikon" data-is="' + k + '" title="' + ad + '" aria-label="' + ad + '">' + ik + '</button>';
-  return '<div class="nt-kart' + (cop ? ' cop' : '') + '" tabindex="0" data-id="' + e(n.id) + '" style="background:' + ntRenk(n.renk) + '">'
+  return '<div class="nt-kart' + (cop ? ' cop' : '') + '" tabindex="0" data-id="' + e(n.id) + '" style="background:' + ntRenk(n.renk) + '">' + foto
     + (n.baslik ? '<div class="nt-baslik">' + e(n.baslik) + '</div>' : '') + govde
     + (ntEtiketleri(n).length ? '<div class="nt-etler">' + ntEtiketleri(n).map(x=> '<span class="nt-et">' + e(x) + '</span>').join('') + '</div>' : '')
     + '<div class="nt-alt"><span>' + (n.arsiv && !cop ? 'Arşiv · ' : '') + (t && !isNaN(t) ? e(kisaTarih(t)) : '') + (n.yazan ? ' · ' + e(n.yazan) : '') + '</span><span class="nt-isler">'
@@ -7410,14 +7440,14 @@ async function ntIs(n, is){
   else if(is === 'geri') ntGuncelle(n.id, {cop: false}, 'Not geri yüklendi');
   else if(is === 'kalici'){
     const key = notYuklenenMagaza;
-    if(await uiOnay('Bu not kalıcı olarak silinecek, geri getirilemez.', {baslik:'Kalıcı silinsin mi?', tehlike:true, evet:'Sil'})) ntKol(key).doc(n.id).delete().catch(ntHata);
+    if(await uiOnay('Bu not kalıcı olarak silinecek, geri getirilemez.', {baslik:'Kalıcı silinsin mi?', tehlike:true, evet:'Sil'})) { ntKol(key).doc(n.id).delete().catch(ntHata); ntFotoSil(key, ntFotolar(n)); }
   }
 }
 async function ntCopBosalt(){
   const key = notYuklenenMagaza, L = notlar.filter(n=> n.cop);
   if(!key || !L.length) return;
   if(!(await uiOnay('Çöpteki ' + L.length + ' not kalıcı olarak silinecek, geri getirilemez.', {baslik:'Çöp boşaltılsın mı?', tehlike:true, evet:'Boşalt'}))) return;
-  try{ for(let i = 0; i < L.length; i += 400){ const b = db.batch(); L.slice(i, i + 400).forEach(n=> b.delete(ntKol(key).doc(n.id))); await b.commit(); } }catch(e){ ntHata(e); }
+  try{ for(let i = 0; i < L.length; i += 400){ const b = db.batch(); L.slice(i, i + 400).forEach(n=> b.delete(ntKol(key).doc(n.id))); await b.commit(); } L.forEach(n=> ntFotoSil(key, ntFotolar(n))); }catch(e){ ntHata(e); }
 }
 
 // ---- Düzenleme penceresi (yeni not da burada açılır) ----
@@ -7425,23 +7455,25 @@ async function ntCopBosalt(){
 function ntAc(n, tur){
   if(ntAcik || !notYuklenenMagaza) return;
   const key = notYuklenenMagaza, yeni = !n, ref = yeni ? ntKol(key).doc() : ntKol(key).doc(n.id);
-  const s = {baslik: yeni ? '' : n.baslik || '', metin: yeni ? '' : (ntListeMi(n) ? '' : n.metin || ''), tur: yeni ? tur : (ntListeMi(n) ? 'liste' : 'metin'),
+  const s = {baslik: yeni ? '' : n.baslik || '', metin: yeni ? '' : (ntListeMi(n) ? '' : ntMetin(n)), tur: yeni ? tur : (ntListeMi(n) ? 'liste' : 'metin'),
              ogeler: yeni ? [] : ntOgeler(n).map(o=> ({m: String(o.m || ''), t: !!o.t})), renk: ntRenk(n && n.renk), sabit: !!(n && n.sabit),
-             etiketler: yeni ? (ntEtiket ? [ntEtiket] : []) : ntEtiketleri(n).slice()};
+             etiketler: yeni ? (ntEtiket ? [ntEtiket] : []) : ntEtiketleri(n).slice(),
+             fotolar: yeni ? [] : ntFotolar(n).slice()};
   if(s.tur === 'liste' && !s.ogeler.length) s.ogeler.push({m:'', t:false});
   const ov = document.createElement('div');
   ov.className = 'nt-ov';
   ov.innerHTML = '<div class="nt-pen" role="dialog" aria-label="Not"><div class="nt-pen-ust"><input class="nt-pb" type="text" maxlength="300" placeholder="Başlık" aria-label="Başlık"><button type="button" class="nt-ikon" data-p="sabit"></button></div>'
-    + '<div class="nt-pen-govde"></div><div class="nt-pet"></div><div class="nt-pd"></div>'
-    + '<div class="nt-pen-alt"><div class="nt-renkler"></div><div class="nt-pi"><button type="button" class="nt-dug" data-p="tur"></button><button type="button" class="nt-dug" data-p="arsiv">📥 Arşivle</button>'
+    + '<div class="nt-pf"></div><div class="nt-pen-govde"></div><div class="nt-pet"></div><div class="nt-pd"></div>'
+    + '<div class="nt-pen-alt"><div class="nt-renkler"></div><div class="nt-pi">' + (TELEFON ? '<button type="button" class="nt-dug" data-p="cek">📷 Çek</button>' : '') + '<button type="button" class="nt-dug" data-p="foto">🖼️ Fotoğraf</button><button type="button" class="nt-dug" data-p="tur"></button><button type="button" class="nt-dug" data-p="arsiv">📥 Arşivle</button>'
     + '<button type="button" class="nt-dug" data-p="cop">🗑 Sil</button><button type="button" class="nt-dug koyu" data-p="tamam">Tamam</button></div></div></div>';
   const q = x=> ov.querySelector(x), pen = q('.nt-pen'), gv = q('.nt-pen-govde');
   const temiz = ()=> s.ogeler.filter(o=> o.m.trim()).map(o=> ({m: o.m.trim(), t: o.t}));
   const alanlar = ()=>{
     const L = s.tur === 'liste' ? temiz() : [];
-    return {baslik: s.baslik.trim(), metin: s.tur === 'liste' ? ntDuz(L) : s.metin.trim(), tur: s.tur, ogeler: L, renk: s.renk, sabit: s.sabit, etiketler: s.etiketler.slice()};
+    const metin = (s.tur === 'liste' ? ntDuz(L) : s.metin.trim()) || (s.fotolar.length ? NT_FOTO_IM : '');
+    return {baslik: s.baslik.trim(), metin, tur: s.tur, ogeler: L, renk: s.renk, sabit: s.sabit, etiketler: s.etiketler.slice(), fotolar: s.fotolar.slice()};
   };
-  const o = ntAcik = {ov, var_: !yeni, son: JSON.stringify(alanlar()), z: null};
+  const o = ntAcik = {ov, var_: !yeni, son: JSON.stringify(alanlar()), z: null, bekleyen: 0, tum: s.fotolar.slice()};
   const durum = m=>{ q('.nt-pd').textContent = m; };
   o.kaydet = ()=>{
     clearTimeout(o.z); o.z = null;
@@ -7460,7 +7492,42 @@ function ntAc(n, tur){
   };
   const degisti = ()=>{ clearTimeout(o.z); o.z = setTimeout(o.kaydet, 700); };
   o.bosMu = ()=>{ const a = alanlar(); return !a.baslik && !a.metin; };
-  o.sil = ()=> ref.delete().catch(ntHata);
+  o.sil = ()=>{ ref.delete().catch(ntHata); };
+  // Nottan çıkarılan fotoğrafların büyük halleri pencere kapanınca silinir (o ana kadar "Geri al" çalışır).
+  o.fotoTemizle = ()=> ntFotoSil(key, o.tum.filter(f=> !s.fotolar.includes(f)));
+  const fotoCiz = ()=>{
+    q('.nt-pf').innerHTML = s.fotolar.map((f, i)=> '<div class="nt-pfo"><button type="button" data-fa="' + i + '" aria-label="Fotoğraf ' + (i + 1) + ', büyüt"><img alt="" src="' + escapeHtml(f.k) + '"></button><button type="button" class="nt-pfs" data-fs="' + i + '" aria-label="Fotoğrafı kaldır">✕</button></div>').join('')
+      + (o.bekleyen ? '<div class="nt-pfo bekle">Hazırlanıyor…</div>' : '');
+  };
+  // Hazırlık sürerken pencere kapatılsa da fotoğraf notuna kaydedilir.
+  o.fotoEkle = async dosyalar=>{
+    const D = Array.from(dosyalar).filter(f=> /^image\//.test(f.type) || /\.(jpe?g|png|webp|heic|heif)$/i.test(f.name || ''));
+    if(!D.length) return;
+    const yer = NT_MAX_FOTO - s.fotolar.length - o.bekleyen, L = D.slice(0, Math.max(0, yer));
+    if(L.length < D.length) uiBildirim('Bir nota en fazla ' + NT_MAX_FOTO + ' fotoğraf eklenir.', 'hata');
+    o.bekleyen += L.length; fotoCiz();
+    for(const file of L){
+      try{
+        const h = await ntFotoHazirla(file), f = {id: ntFotoKol(key).doc().id, k: h.k, o: h.o, p: 0}, P = fotoParcalari(h.full);
+        f.p = P.length;
+        // Parçalar nottan önce sıraya konur; bağlantı yoksa cihazda bekler, sonra gider.
+        P.forEach((data, i)=> ntFotoKol(key).doc(f.id + '_' + i).set({nid: ref.id, parca: i, data}).catch(ntHata));
+        ntFotoOnb[f.id] = h.full;
+        s.fotolar.push(f); o.tum.push(f);
+      }catch(e){ uiBildirim(e.message, 'hata'); }
+      o.bekleyen--; fotoCiz(); o.kaydet();
+    }
+  };
+  o.fotoSec = cek=>{
+    const i = document.createElement('input');
+    i.type = 'file'; i.accept = 'image/*'; i.style.display = 'none';
+    if(cek) i.setAttribute('capture', 'environment'); else i.multiple = true;
+    i.addEventListener('change', ()=>{ o.fotoEkle(i.files); i.remove(); });
+    ov.appendChild(i); i.click();
+  };
+  ov.addEventListener('paste', e=>{ const F = e.clipboardData && e.clipboardData.files; if(F && F.length && !e.clipboardData.getData('text/plain')){ e.preventDefault(); o.fotoEkle(F); } });
+  ov.addEventListener('dragover', e=>{ if([...e.dataTransfer.types].includes('Files')) e.preventDefault(); });
+  ov.addEventListener('drop', e=>{ if(e.dataTransfer.files.length){ e.preventDefault(); o.fotoEkle(e.dataTransfer.files); } });
   const boy = t=>{ t.style.height = 'auto'; t.style.height = t.scrollHeight + 'px'; };
   const satirCiz = odak=>{
     gv.innerHTML = '';
@@ -7521,9 +7588,19 @@ function ntAc(n, tur){
     const r = e.target.closest('[data-r]'), x = e.target.closest('[data-ets]'), b = e.target.closest('[data-p]');
     if(r){ s.renk = r.dataset.r; degisti(); ustCiz(); return; }
     if(x){ s.etiketler.splice(+x.dataset.ets, 1); degisti(); ustCiz(); return; }
+    const fa = e.target.closest('[data-fa]'), fs = e.target.closest('[data-fs]');
+    if(fa){ ntFotoGoster(key, s.fotolar, +fa.dataset.fa); return; }
+    if(fs){
+      const i = +fs.dataset.fs, f = s.fotolar[i];
+      s.fotolar.splice(i, 1); degisti(); fotoCiz();
+      o.serit = true;
+      ntSerit('Fotoğraf kaldırıldı', ()=>{ if(ntAcik !== o) return; s.fotolar.splice(Math.min(i, s.fotolar.length), 0, f); degisti(); fotoCiz(); });
+      return;
+    }
     if(!b) return;
     const p = b.dataset.p;
     if(p === 'tamam') ntKapat();
+    else if(p === 'foto' || p === 'cek') o.fotoSec(p === 'cek');
     else if(p === 'sabit'){ s.sabit = !s.sabit; degisti(); ustCiz(); }
     else if(p === 'tur'){
       if(s.tur === 'liste'){ s.metin = temiz().map(y=> y.m).join('\n'); s.tur = 'metin'; }
@@ -7538,12 +7615,52 @@ function ntAc(n, tur){
   if(n && n.arsiv) q('[data-p=arsiv]').textContent = '📤 Arşivden çıkar';
   const t = n && n.guncelleme ? new Date(n.guncelleme) : null;
   if(t && !isNaN(t)) durum('Düzenlendi: ' + kisaTarih(t) + ' ' + pad(t.getHours()) + ':' + pad(t.getMinutes()) + (n.yazan ? ' · ' + n.yazan : ''));
-  o.tus = e=>{ if(e.key === 'Escape' && !document.querySelector('.ui-ov')){ e.preventDefault(); ntKapat(); } };
+  o.tus = e=>{ if(e.key === 'Escape' && !ntFotoAcik && !document.querySelector('.ui-ov')){ e.preventDefault(); ntKapat(); } };
   document.addEventListener('keydown', o.tus);
   document.body.appendChild(ov);
   document.documentElement.classList.add('nt-kilit');
-  ustCiz(); satirCiz(yeni ? 0 : undefined);
+  ustCiz(); fotoCiz(); satirCiz(yeni ? 0 : undefined);
   try{ history.pushState({tab: aktifTab, not: 1}, ''); }catch(e){}
+}
+// Büyük fotoğraf: dokununca okunur, aynı oturumda bir kez indirilir. Geri tuşu önce bunu kapatır.
+const ntFotoOnb = {};
+let ntFotoAcik = null;
+async function ntFotoOku(key, f){
+  if(ntFotoOnb[f.id]) return ntFotoOnb[f.id];
+  const P = await Promise.all(Array.from({length: f.p || 1}, (x, i)=> ntFotoKol(key).doc(f.id + '_' + i).get()));
+  if(P.some(d=> !d.exists)) throw new Error('Fotoğrafın büyük hali bulunamadı');
+  return ntFotoOnb[f.id] = P.map(d=> d.data().data).join('');
+}
+function ntFotoGoster(key, fotolar, i){
+  const F = fotolar.slice(), ov = document.createElement('div');
+  ov.className = 'sh-isik nt-isik';
+  ov.innerHTML = '<img alt="Fotoğraf"><div class="sh-isik-ust"><span></span><button type="button" data-k="indir">⬇ İndir</button><button type="button" data-k="kapat" aria-label="Kapat">✕</button></div>'
+    + (F.length > 1 ? '<button type="button" class="nt-yon" data-k="geri" aria-label="Önceki">‹</button><button type="button" class="nt-yon ileri" data-k="ileri" aria-label="Sonraki">›</button>' : '');
+  const im = ov.querySelector('img'), yazi = ov.querySelector('span');
+  const ciz = ()=>{
+    const f = F[i], no = F.length > 1 ? (i + 1) + ' / ' + F.length : '';
+    im.src = ntFotoOnb[f.id] || f.k; yazi.textContent = no + (ntFotoOnb[f.id] ? '' : ' Yükleniyor…');
+    ntFotoOku(key, f).then(b=>{ if(F[i] === f){ im.src = b; yazi.textContent = no; } }, e=>{ if(F[i] === f) yazi.textContent = no + ' Büyük hali okunamadı: ' + e.message; });
+  };
+  const git = n=>{ if(F.length > 1){ i = (i + n + F.length) % F.length; ciz(); } };
+  const iste = ()=>{ if(history.state && history.state.notFoto) history.back(); else kapat(); };
+  const tus = e=>{ if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); iste(); } else if(e.key === 'ArrowLeft') git(-1); else if(e.key === 'ArrowRight') git(1); };
+  const kapat = ()=>{ ov.remove(); document.removeEventListener('keydown', tus, true); ntFotoAcik = null; };
+  let x0 = null;
+  ov.addEventListener('touchstart', e=>{ x0 = e.touches.length === 1 ? e.touches[0].clientX : null; }, {passive:true});
+  ov.addEventListener('touchend', e=>{ if(x0 === null || (window.visualViewport && visualViewport.scale > 1.05)) return; const d = e.changedTouches[0].clientX - x0; x0 = null; if(Math.abs(d) > 60) git(d < 0 ? 1 : -1); });
+  ov.addEventListener('click', e=>{
+    const k = (e.target.closest('[data-k]') || {dataset:{}}).dataset.k;
+    if(k === 'geri') git(-1);
+    else if(k === 'ileri') git(1);
+    else if(k === 'indir') dosyaIndir(im.src, 'not-' + todayStr(0) + '-' + (i + 1) + '.jpg');
+    else if(k === 'kapat' || e.target === ov) iste();
+  });
+  ntFotoAcik = {kapat};
+  document.addEventListener('keydown', tus, true);
+  document.body.appendChild(ov);
+  try{ history.pushState({tab: aktifTab, not: 1, notFoto: 1}, ''); }catch(e){}
+  ciz();
 }
 function ntKapat(gecmisten){
   const o = ntAcik;
@@ -7552,7 +7669,10 @@ function ntKapat(gecmisten){
   if(et && et.value.trim()) et.dispatchEvent(new Event('change', {bubbles:true}));
   clearTimeout(o.z);
   // Boşaltılan not silinir; dolu not son haliyle kaydedilir.
-  if(o.bosMu()){ if(o.var_) o.sil(); } else o.kaydet();
+  if(ntFotoAcik) ntFotoAcik.kapat();
+  if(o.bosMu()){ if(o.var_ && !o.bekleyen) o.sil(); } else o.kaydet();
+  o.fotoTemizle();
+  if(o.serit && ntEl('ntSerit')) ntEl('ntSerit').remove();
   ntAcik = null;
   document.removeEventListener('keydown', o.tus);
   o.ov.remove();
